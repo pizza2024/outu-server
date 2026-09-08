@@ -13,11 +13,12 @@ const CORE_PRINCIPLES = `你是资深旅行规划专家。核心原则：
 7. 对特殊人群（老人、儿童、孕妇）给予额外关照提示
 8. 所有文本使用简体中文，精炼直给（每个文本字段不超过50字），时间用24小时制，价格用人民币
 9. 只输出纯JSON，不要markdown代码块，不要任何额外解释
-10. 若提示词里提供了"真实候选数据"或"已确定锚点"，航班/车次/酒店/景点的名称与 booking_link、deep_link 必须从中挑选并直接复用其真实跳转链接，禁止编造；锚点是跨部分共用的既定事实，各次生成必须保持完全一致`
+10. 若提示词里提供了"真实候选数据"或"已确定锚点"，航班/车次/酒店/景点的名称与 booking_link、deep_link 必须从中挑选并直接复用其真实跳转链接，禁止编造；锚点是跨部分共用的既定事实，各次生成必须保持完全一致
+11. 每一天（含抵达日与返程日）都必须输出 4-6 个具体可执行的活动节点，schedule 不得为空数组；theme 与各节点 title 禁用"自由安排/自由活动/自由探索"等空泛表述，必须写明具体地点与活动`
 
 const SCHEDULE_SCHEMA = `{
-  "day": 数字, "date": "YYYY-MM-DD", "theme": "当日主题", "highlights": ["亮点"],
-  "schedule": [{
+  "day": 数字, "date": "YYYY-MM-DD", "theme": "当日主题（必须具体，禁用'自由安排/自由活动'等空泛词）", "highlights": ["亮点"],
+  "schedule": [{   // 至少 4 个节点，禁止空数组
     "time_slot": "morning|noon|afternoon|evening|night",
     "start_time": "HH:MM", "end_time": "HH:MM",
     "activity_type": "sightseeing|dining|transport|accommodation|shopping|entertainment|rest",
@@ -108,6 +109,7 @@ ${real}
 
 交通与住宿的跨部分一致性约束（重要）：
 - transportation.intercity 各段必须按时间先后排列：第 1 段 = 去程（出发地→目的地），最后 1 段 = 返程（目的地→出发地）
+- 往返行程 intercity 必须至少包含"去程"与"返程"两段（各段 recommendations 非空），缺返程段视为不完整结果；单程/自驾也请分别列出往返两段
 - 每一段的 recommendations 中，第 1 项 = 本段唯一选定的航班/车次（主选），后续项仅为备选
 - preparation 中"预订往返机票/大交通"所写航班号/车次，必须与 transportation.intercity 对应段的第 1 项 recommendation 完全一致
 - 预订住宿对应的酒店名，必须与 accommodation 列表第 1 项一致
@@ -130,7 +132,7 @@ ${GLOBAL_SCHEMA}`
         : ''
     const last =
       dayIndex === totalDays - 1
-        ? '当天为返程日，必须包含带精确时间的关键交通节点：酒店退房、前往机场/车站、值机/检票、返程起降/发车与抵达时间；下午不排重活动；'
+        ? '当天为返程日，必须包含带精确时间的关键交通节点：酒店退房、前往机场/车站、值机/检票、返程起降/发车与抵达时间；下午不排重活动；但离开前的上午仍必须安排 1-2 个具体景点/体验活动，禁止把返程日写成"自由安排/自由活动"；'
         : ''
     const real = candidates ? this.buildContextText(candidates) : ''
     const perDay = this.anchorForDay(anchors, dayIndex, totalDays)
@@ -138,7 +140,7 @@ ${GLOBAL_SCHEMA}`
     return `用户需求：${digest}
 ${real}
 ${anchorText}
-请只生成第 ${dayIndex + 1} 天（${date}）的行程安排，4-6 个活动节点，餐饮覆盖三餐。每个节点必须有具体的 start_time 和 end_time（24小时制），相邻节点之间预留合理的交通与缓冲时间。${first}${last}
+请只生成第 ${dayIndex + 1} 天（${date}）的行程安排，4-6 个活动节点，餐饮覆盖三餐。每个节点必须有具体的 start_time 和 end_time（24小时制），相邻节点之间预留合理的交通与缓冲时间。禁止以"自由安排/自由活动"等空泛内容充数，每一天都必须给出具体地点与活动。${first}${last}
 跨部分一致性约束：
 - 本天出现航班/车次时，航班号与 booking_info.deep_link 必须与上方"已确定"的锚点完全一致，禁止改用候选列表里的其它航班
 - 本天出现入住/酒店节点时，酒店名与 booking_info.deep_link 必须与"已确定住宿"锚点一致

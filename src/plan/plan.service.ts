@@ -192,7 +192,13 @@ export class PlanService {
       const candidates = await this.fetchCandidates(request, start, totalDays)
 
       // 阶段一：全局信息（大交通/住宿的选定依据）
-      const global = await agent.askJson(agent.buildGlobalPrompt(digest, candidates))
+      let global = await agent.askJson(agent.buildGlobalPrompt(digest, candidates))
+
+      // 往返行程缺返程段时重试一次（返程锚点缺失会导致末日内容空洞）
+      if (totalDays >= 2 && this.cityText(request.origin) && !this.hasRoundTrip(global)) {
+        this.logger.warn('全局信息缺返程段，重试一次')
+        global = await agent.askJson(agent.buildGlobalPrompt(digest, candidates))
+      }
 
       if (!global?.summary) {
         return { plan: null, error: '全局信息生成失败，请重试' }
@@ -205,11 +211,19 @@ export class PlanService {
       )
       const days = await Promise.all(dayTasks)
 
+      // 对不合格的天（空 schedule / 空泛 theme）重试一次
+      for (let i = 0; i < days.length; i++) {
+        if (this.isDayInvalid(days[i])) {
+          this.logger.warn(`第 ${i + 1} 天结果不合格，重试一次`)
+          days[i] = await agent.askJson(agent.buildDayPrompt(digest, i, totalDays, dayDates[i], candidates, anchors))
+        }
+      }
+
       const daily_plans = days.map((d, i) => {
         const day = d?.schedule ? d : { schedule: [] }
         day.day = i + 1
         day.date = dayDates[i]
-        day.theme = day.theme || '自由探索'
+        day.theme = this.fixDayTheme(day)
         day.highlights = day.highlights || []
         return day
       })
@@ -234,6 +248,30 @@ export class PlanService {
     } catch (e: any) {
       return { plan: null, error: String(e?.message || e) }
     }
+  }
+
+  /** 是否有去返程两段（至少两段带推荐项的 intercity） */
+  private hasRoundTrip(global: any): boolean {
+    const legs: any[] = global?.transportation?.intercity || []
+    return legs.filter((l) => Array.isArray(l.recommendations) && l.recommendations.length).length >= 2
+  }
+
+  /** 判断单日结果是否不合格：空 schedule、节点过少，或 theme 为空泛表述 */
+  private isDayInvalid(day: any): boolean {
+    const schedule = day?.schedule
+    if (!Array.isArray(schedule) || schedule.length < 3) return true
+    return /自由安排|自由活动|自由探索|自行安排|待定/.test(day?.theme || '')
+  }
+
+  /** 修正每日主题：缺失或空泛时，从当天首个景点节点推断，仍无则给中性兜底 */
+  private fixDayTheme(day: any): string {
+    const theme = day?.theme
+    if (theme && !/自由安排|自由活动|自由探索|自行安排|待定/.test(theme)) return theme
+    const firstSpot = (day?.schedule || []).find(
+      (s: any) => s.activity_type === 'sightseeing' || s.activity_type === 'entertainment'
+    )
+    if (firstSpot?.title) return firstSpot.title.slice(0, 20)
+    return `第 ${day?.day || 1} 天 · 城市漫游`
   }
 
   /**
