@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { TravelPlanAgent, RealCandidates } from './travel-plan.agent'
+import { TravelPlanAgent, RealCandidates, TravelAnchors, TravelAnchor } from './travel-plan.agent'
 import { FlyaiSearchService } from '../flyai/flyai-search.service'
 
 interface PlanJob {
@@ -170,8 +170,10 @@ export class PlanService {
   private sleepFn = () => new Promise<void>((r) => setTimeout(r, 400))
 
   /**
-   * 按天并行生成：1 个请求出全局信息 + N 个请求各出一天行程。
-   * 总耗时 ≈ 最慢的单个请求，不受 60s 限制也可显著提速。
+   * 两阶段生成，保证全局信息与每日行程的交通/住宿跨部分一致：
+   * 阶段一：先生成全局信息（大交通/住宿在此选定，段按时间排序、第 1 项为主选）；
+   * 阶段二：从全局结果提取"已确定锚点"，各天并行生成并复用同一航班/酒店。
+   * 总耗时 ≈ 全局 1 次 + 最慢单天 1 次。
    */
   async generatePlan(request: any): Promise<{ plan: any; error?: string }> {
     if (!this.travelPlanAgent.isConfigured) {
@@ -188,16 +190,20 @@ export class PlanService {
     try {
       const agent = this.travelPlanAgent
       const candidates = await this.fetchCandidates(request, start, totalDays)
-      const globalTask = agent.askJson(agent.buildGlobalPrompt(digest, candidates))
-      const dayTasks = dayDates.map((date, i) =>
-        agent.askJson(agent.buildDayPrompt(digest, i, totalDays, date, candidates))
-      )
 
-      const [global, ...days] = await Promise.all([globalTask, ...dayTasks])
+      // 阶段一：全局信息（大交通/住宿的选定依据）
+      const global = await agent.askJson(agent.buildGlobalPrompt(digest, candidates))
 
       if (!global?.summary) {
         return { plan: null, error: '全局信息生成失败，请重试' }
       }
+
+      // 阶段二：锁定锚点，各天并行生成
+      const anchors = this.extractAnchors(global, dayDates, totalDays)
+      const dayTasks = dayDates.map((date, i) =>
+        agent.askJson(agent.buildDayPrompt(digest, i, totalDays, date, candidates, anchors))
+      )
+      const days = await Promise.all(dayTasks)
 
       const daily_plans = days.map((d, i) => {
         const day = d?.schedule ? d : { schedule: [] }
@@ -228,5 +234,53 @@ export class PlanService {
     } catch (e: any) {
       return { plan: null, error: String(e?.message || e) }
     }
+  }
+
+  /**
+   * 从全局结果提取"已确定锚点"：
+   * - 去程 = intercity 第 1 段 recommendations[0]
+   * - 返程 = intercity 最后 1 段 recommendations[0]（若有至少 2 段）
+   * - 住宿 = accommodation[0]
+   */
+  private extractAnchors(global: any, dayDates: string[], totalDays: number): TravelAnchors {
+    const anchors: TravelAnchors = {}
+    const legs: any[] = global?.transportation?.intercity || []
+    const withRecs = legs.filter((l) => Array.isArray(l.recommendations) && l.recommendations.length)
+
+    const pick = (leg: any): TravelAnchor | undefined => {
+      const r = leg?.recommendations?.[0]
+      if (!r?.option) return undefined
+      return {
+        option: r.option,
+        departure_time: r.departure_time || '',
+        arrival_time: r.arrival_time || '',
+        booking_link: r.booking_link || ''
+      }
+    }
+
+    // 多段时假设：第 1 段=去程，末段=返程（已在全局提示词里强制按时间排序）
+    if (withRecs.length) {
+      const first = pick(withRecs[0])
+      if (first) anchors.outbound = first
+      if (withRecs.length >= 2) {
+        const last = pick(withRecs[withRecs.length - 1])
+        if (last) anchors.inbound = last
+      }
+    }
+
+    const hotel = global?.accommodation?.[0]
+    if (hotel?.name) {
+      anchors.hotel = {
+        option: hotel.name,
+        booking_link: hotel.booking_link || ''
+      }
+    }
+
+    if (anchors.outbound || anchors.inbound || anchors.hotel) {
+      this.logger.log(
+        `生成锚点: 去程=${anchors.outbound?.option || '-'} 返程=${anchors.inbound?.option || '-'} 住宿=${anchors.hotel?.option || '-'}`
+      )
+    }
+    return anchors
   }
 }
