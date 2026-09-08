@@ -12,7 +12,8 @@ const CORE_PRINCIPLES = `你是资深旅行规划专家。核心原则：
 6. 优先推荐高评分、高口碑的POI
 7. 对特殊人群（老人、儿童、孕妇）给予额外关照提示
 8. 所有文本使用简体中文，精炼直给（每个文本字段不超过50字），时间用24小时制，价格用人民币
-9. 只输出纯JSON，不要markdown代码块，不要任何额外解释`
+9. 只输出纯JSON，不要markdown代码块，不要任何额外解释
+10. 若提示词里提供了"真实候选数据"，航班/车次/酒店/景点的名称与 booking_link、deep_link 必须从中挑选并直接复用其真实跳转链接，禁止编造；候选不足的字段才允许补充建议`
 
 const SCHEDULE_SCHEMA = `{
   "day": 数字, "date": "YYYY-MM-DD", "theme": "当日主题", "highlights": ["亮点"],
@@ -43,6 +44,13 @@ const GLOBAL_SCHEMA = `{
  * 旅行规划 Agent：基于 LangChain createAgent 封装模型与全部提示词。
  * 无工具、单次问答，图在并发 invoke 间无共享状态，可安全并行调用。
  */
+/** 候选数据类型（FlyaiSearchService 归一化后的结构） */
+export interface RealCandidates {
+  flights?: any[]
+  hotels?: any[]
+  poisByCity?: Record<string, any[]>
+}
+
 @Injectable()
 export class TravelPlanAgent {
   private agent: ReturnType<typeof createAgent> | null = null
@@ -72,9 +80,10 @@ export class TravelPlanAgent {
   }
 
   /** 全局信息提示词（不含每日行程） */
-  buildGlobalPrompt(digest: string): string {
+  buildGlobalPrompt(digest: string, candidates?: RealCandidates): string {
+    const real = candidates ? this.buildContextText(candidates) : ''
     return `用户需求：${digest}
-
+${real}
 请只生成旅行方案的"全局信息"部分（不含每日行程）。
 其中 preparation 是"出发前待办清单"，要求：
 - 把所有需要用户提前办理的事项都列出来，4-8 项，按紧迫程度排序
@@ -86,7 +95,13 @@ ${GLOBAL_SCHEMA}`
   }
 
   /** 单日行程提示词 */
-  buildDayPrompt(digest: string, dayIndex: number, totalDays: number, date: string): string {
+  buildDayPrompt(
+    digest: string,
+    dayIndex: number,
+    totalDays: number,
+    date: string,
+    candidates?: RealCandidates
+  ): string {
     const first =
       dayIndex === 0
         ? '当天为抵达日，必须包含带精确时间的关键交通节点：从家出发前往机场/车站、值机/检票（预留充足提前量）、航班/车次起降时间、抵达目的地、前往酒店办理入住；'
@@ -95,10 +110,62 @@ ${GLOBAL_SCHEMA}`
       dayIndex === totalDays - 1
         ? '当天为返程日，必须包含带精确时间的关键交通节点：酒店退房、前往机场/车站、值机/检票、返程起降/发车与抵达时间；下午不排重活动；'
         : ''
+    const real = candidates ? this.buildContextText(candidates) : ''
     return `用户需求：${digest}
-
+${real}
 请只生成第 ${dayIndex + 1} 天（${date}）的行程安排，4-6 个活动节点，餐饮覆盖三餐。每个节点必须有具体的 start_time 和 end_time（24小时制），相邻节点之间预留合理的交通与缓冲时间。${first}${last}JSON 结构：
 ${SCHEDULE_SCHEMA}`
+  }
+
+  /**
+   * 把真实候选转成紧凑文本注入提示词。约定：
+   * - 交通（航班/车次）带编号、时刻、价格、直达/中转与可用的真实跳转链接
+   * - 酒店带名称、价格、评分、图片与 detailUrl
+   * - 各城市 POI 带名称、类别、简介（截断）、评分榜与 jumpUrl
+   */
+  private buildContextText(candidates: RealCandidates): string {
+    const lines: string[] = []
+    lines.push('【参考的真实可预订数据——生成结果必须优先采用，勿编造编号/链接】')
+
+    const flights = candidates.flights || []
+    if (flights.length) {
+      lines.push('可选交通（航班/车次）：')
+      flights.forEach((f, i) => {
+        const price = f.price || '价格待定'
+        const dur = f.duration ? `，约${f.duration}` : ''
+        const cls = f.seatClass ? `（${f.seatClass}）` : ''
+        lines.push(
+          `${i + 1}. ${f.airline} ${f.flightNo} ${f.from || f.fromStation} ${f.fromTime} → ${f.to || f.toStation} ${f.toTime}${dur}${cls}，${price}，${f.journeyType || ''}`
+        )
+        if (f.bookingUrl) lines.push(`   跳转链接：${f.bookingUrl}`)
+      })
+    }
+
+    const hotels = candidates.hotels || []
+    if (hotels.length) {
+      lines.push('可选住宿（酒店/民宿）：')
+      hotels.forEach((h, i) => {
+        const rating = h.rating ? `，评分${h.rating}` : ''
+        lines.push(`${i + 1}. ${h.name}，${h.address || '位置见链接'}，价格${h.price || '待定'}${rating}，星级：${h.star || '未标'}，图片：${h.imageUrl || '无'}`)
+        if (h.bookingUrl) lines.push(`   预订链接：${h.bookingUrl}`)
+      })
+    }
+
+    const byCity = candidates.poisByCity || {}
+    for (const city of Object.keys(byCity)) {
+      const pois = byCity[city] || []
+      if (!pois.length) continue
+      lines.push(`可选景点/玩法（${city}）：`)
+      pois.forEach((p, i) => {
+        const desc = p.description ? `，${p.description}` : ''
+        const rank = p.rank ? `（${p.rank}）` : ''
+        lines.push(`${i + 1}. ${p.name}${rank}，${p.category || '景点'}${desc}`)
+        if (p.bookingUrl) lines.push(`   门票/跳转链接：${p.bookingUrl}，图片：${p.imageUrl || '无'}`)
+      })
+    }
+
+    const body = lines.join('\n')
+    return body.length > 6000 ? `${body.slice(0, 6000)}\n（候选过多，其余省略）` : body
   }
 
   /** 调一次 Agent，返回解析后的 JSON */

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { TravelPlanAgent } from './travel-plan.agent'
+import { TravelPlanAgent, RealCandidates } from './travel-plan.agent'
+import { FlyaiSearchService } from '../flyai/flyai-search.service'
 
 interface PlanJob {
   status: 'pending' | 'done' | 'error'
@@ -14,7 +15,10 @@ export class PlanService {
   /** 生成任务表（内存版，MVP 够用；容器重启任务丢失，前端会超时提示重试） */
   private jobs = new Map<string, PlanJob>()
 
-  constructor(private readonly travelPlanAgent: TravelPlanAgent) {}
+  constructor(
+    private readonly travelPlanAgent: TravelPlanAgent,
+    private readonly flyaiSearch: FlyaiSearchService
+  ) {}
 
   /** 创建异步生成任务：立即返回 job_id，后台执行 */
   createJob(request: any): string {
@@ -61,13 +65,117 @@ export class PlanService {
     })
   }
 
+  /** 城市名归一化：兼容 "北京" 或 { name/city/city_name/title/label, ... } 结构 */
+  private cityText(v: any): string {
+    if (v == null) return ''
+    if (typeof v === 'string') return v.trim()
+    if (typeof v === 'object') {
+      for (const k of ['name', 'city', 'city_name', 'cityName', 'title', 'label', 'text', 'address']) {
+        const val = v[k]
+        if (typeof val === 'string' && val.trim()) return val.trim()
+      }
+      return JSON.stringify(v).slice(0, 40)
+    }
+    return String(v).trim()
+  }
+
+  /**
+   * 生成前并行抓取飞猪真实候选（机票/酒店/POI）。
+   * 任何品类失败都单独降级：返回空数组并告警，不影响 LLM 生成。
+   */
+  private async fetchCandidates(request: any, start: Date, totalDays: number): Promise<RealCandidates> {
+    const candidates: RealCandidates = { flights: [], hotels: [], poisByCity: {} }
+    if (!this.flyaiSearch.isConfigured) return candidates
+
+    const origin = this.cityText(request.origin)
+    const dests: string[] = (request.destinations || [])
+      .map((d: any) => this.cityText(d))
+      .filter(Boolean)
+    const depDate = new Date(start.getTime()).toISOString().slice(0, 10)
+    const backDate = new Date(start.getTime() + (totalDays - 1) * 86400000).toISOString().slice(0, 10)
+    const checkOut = new Date(start.getTime() + totalDays * 86400000).toISOString().slice(0, 10)
+    const mainDest = dests[0]
+
+    if (!mainDest) {
+      this.logger.warn('飞猪候选跳过：未识别到有效目的地城市')
+      return candidates
+    }
+
+    /**
+     * 单次候选调用：失败退避重试 2 次（限流/抖动场景下提高命中率）。
+     * 顺序执行 + 每次间隔 300ms，避免同一瞬间并发触发飞猪流控。
+     */
+    const safe = async (label: string, fn: () => Promise<any[]>): Promise<any[]> => {
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const r = await fn()
+          if (r && r.length) return r
+          if (attempt < 2) this.logger.warn(`飞猪候选[${label}]为空，重试 ${attempt + 1}`)
+        } catch (e: any) {
+          this.logger.warn(`飞猪候选[${label}]失败(第${attempt + 1}次): ${e?.message}`)
+        }
+        if (attempt < 2) await sleep(300 + attempt * 500)
+      }
+      return []
+    }
+
+    // 交通/住宿顺序执行
+    if (origin) {
+      candidates.flights = await safe('去程机票', () =>
+        this.flyaiSearch.searchFlights({ origin, destination: mainDest, depDate, limit: 6 })
+      )
+    }
+    if (origin && totalDays >= 2) {
+      await this.sleepFn()
+      const back = await safe('返程机票', () =>
+        this.flyaiSearch.searchFlights({
+          origin: mainDest,
+          destination: origin,
+          depDate: backDate,
+          limit: 6
+        })
+      )
+      candidates.flights = [...(candidates.flights || []), ...back]
+    }
+    await this.sleepFn()
+    candidates.hotels = await safe('酒店', () =>
+      this.flyaiSearch.searchHotels({
+        destName: mainDest,
+        checkInDate: depDate,
+        checkOutDate: checkOut,
+        sort: 'rate_desc',
+        limit: 8
+      })
+    )
+
+    // 各城市 POI
+    for (const city of dests.slice(0, 3)) {
+      await this.sleepFn()
+      const pois = await safe(`POI-${city}`, () =>
+        this.flyaiSearch.searchPois({ cityName: city, limit: 10 })
+      )
+      if (pois.length) candidates.poisByCity[city] = pois
+    }
+
+    const flightCount = candidates.flights?.length || 0
+    const hotelCount = candidates.hotels?.length || 0
+    const poiCount = Object.values(candidates.poisByCity).reduce((s, a) => s + a.length, 0)
+    if (flightCount || hotelCount || poiCount) {
+      this.logger.log(`飞猪候选就绪: 交通${flightCount} 住宿${hotelCount} POI${poiCount}`)
+    }
+    return candidates
+  }
+
+  private sleepFn = () => new Promise<void>((r) => setTimeout(r, 400))
+
   /**
    * 按天并行生成：1 个请求出全局信息 + N 个请求各出一天行程。
    * 总耗时 ≈ 最慢的单个请求，不受 60s 限制也可显著提速。
    */
   async generatePlan(request: any): Promise<{ plan: any; error?: string }> {
     if (!this.travelPlanAgent.isConfigured) {
-      return { plan: null, error: 'LLM_API_KEY 未配置（在 outu-server/.env 中设置）' }
+      return { plan: null, error: 'LLM_API_KEY 未配置' }
     }
 
     const totalDays = Math.min(Math.max(request.travel_dates?.total_days || 2, 1), 7)
@@ -79,9 +187,10 @@ export class PlanService {
 
     try {
       const agent = this.travelPlanAgent
-      const globalTask = agent.askJson(agent.buildGlobalPrompt(digest))
+      const candidates = await this.fetchCandidates(request, start, totalDays)
+      const globalTask = agent.askJson(agent.buildGlobalPrompt(digest, candidates))
       const dayTasks = dayDates.map((date, i) =>
-        agent.askJson(agent.buildDayPrompt(digest, i, totalDays, date))
+        agent.askJson(agent.buildDayPrompt(digest, i, totalDays, date, candidates))
       )
 
       const [global, ...days] = await Promise.all([globalTask, ...dayTasks])
