@@ -1,0 +1,15 @@
+[
+  { "id": "sea", "name": "东南亚", "sort": 1 },
+  { "id": "mea", "name": "中东非", "sort": 2 },
+  { "id": "anz", "name": "澳新", "sort": 3 },
+  { "id": "kor", "name": "韩国", "sort": 4 },
+  { "id": "eur", "name": "欧洲", "sort": 5 },
+  { "id": "na", "name": "北美洲", "sort": 6 },
+  { "id": "sa", "name": "南美洲", "sort": 7 },
+  { "id": "sa2", "name": "南亚", "sort": 8 },
+  { "id": "island", "name": "海岛", "sort": 9 },
+  { "id": "visa-free", "name": "免签", "sort": 10 },
+  { "id": "lux", "name": "奢华", "sort": 11 },
+  { "id": "xj", "name": "新疆", "sort": 12 },
+  { "id": "qh", "name": "青海", "sort": 13 }
+]

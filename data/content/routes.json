@@ -1,0 +1,202 @@
+[
+  {
+    "id": "r-usa-west",
+    "title": "【嗨FUN美西·亲子假期12日】醉美一号公路+探访斯坦福硅谷+蒸汽小火车+金门大桥游船+畅游三大主题乐园+科比雕像+沙漠奥莱",
+    "days": 12,
+    "cover": "route-usa-cover",
+    "tags": ["量身定制", "专车服务"],
+    "highlights": [
+      "漫游醉美加州一号公路，入住小镇特色酒店，感受加州阳光节拍",
+      "畅玩加州迪士尼+好莱坞环球影城+圣地亚哥海洋世界三大主题乐园",
+      "特别安排斯坦福学子导览+硅谷苹果中心+南加州大学游览"
+    ],
+    "spot_carousel": [
+      { "name": "大瑟尔", "image": "spot-bigsur", "city": "蒙特雷" },
+      { "name": "旧金山艺术宫", "image": "spot-artpalace", "city": "旧金山" },
+      { "name": "金门大桥", "image": "spot-goldengate", "city": "旧金山" },
+      { "name": "穆尔红杉森林", "image": "spot-muirwoods", "city": "蒙特雷" },
+      { "name": "加州迪士尼乐园", "image": "spot-disney", "city": "洛杉矶" },
+      { "name": "好莱坞环球影城", "image": "spot-universal", "city": "洛杉矶" },
+      { "name": "圣地亚哥海洋世界", "image": "spot-seaworld", "city": "圣地亚哥" },
+      { "name": "斯坦福大学", "image": "spot-stanford", "city": "旧金山" },
+      { "name": "渔人码头", "image": "spot-fisherman", "city": "旧金山" }
+    ],
+    "cities": ["北京", "旧金山", "蒙特雷", "洛杉矶", "圣地亚哥"],
+    "day_plans": [
+      {
+        "day": 1,
+        "city": "旧金山",
+        "spot_count": 4,
+        "activity_count": 2,
+        "periods": [
+          { "label": "上午", "text": "今日乘机飞抵旧金山，开始探索这座反主流文化与高科技共同汇聚的城市；" },
+          { "label": "下午", "text": "参观太平洋万国博览会纪念标志-【艺术宫】，游览世界上最弯曲的街道-【九曲花街】。随后前往唐人街以及联合广场后返回酒店休息。" }
+        ],
+        "spots": [
+          {
+            "name": "旧金山艺术宫",
+            "description": "旧金山艺术宫是为了1915年的巴拿马太平洋世界博览会而建造的，但在会后就被废弃，直到擅长细部装修的建筑师梅贝克对其重新设计，增添了一份壮美，如今也是当地人假日休闲的好去处。",
+            "images": ["spot-artpalace"]
+          },
+          {
+            "name": "九曲花街",
+            "description": "伦巴第街其中最著名的一段，因8个急转弯而闻名，街道两旁种满绣球花与蔷薇，是旧金山最上镜的街道。",
+            "images": ["spot-goldengate"]
+          }
+        ]
+      },
+      {
+        "day": 2,
+        "city": "旧金山",
+        "spot_count": 1,
+        "activity_count": 3,
+        "periods": [
+          { "label": "上午", "text": "前往【斯坦福大学】，专业学子导览游览著名斯坦福大学；随后前往【硅谷苹果访客中心】，感受前端科技。" },
+          { "label": "下午", "text": "走进旧金山【加州科学馆】探索全球唯一拥有水族馆、天文馆、雨林和博物馆四合一的综合场馆。" },
+          { "label": "特别推荐", "text": "特别安排【金门大桥巡航之旅】，超霸气的水上体验！逡巡于两座宏伟壮观的大桥之间，途径著名的恶魔岛、轮渡大厦、泛美金字塔的魅力天际线。" }
+        ],
+        "spots": [
+          {
+            "name": "斯坦福大学",
+            "description": "斯坦福学子带队导览，从主方院到纪念教堂，听这座百年名校的创立故事与硅谷崛起的前世今生。",
+            "images": ["spot-stanford"]
+          },
+          {
+            "name": "金门大桥巡航",
+            "description": "从海面仰望金门大桥的绝佳视角，航程途径恶魔岛、轮渡大厦与泛美金字塔天际线。",
+            "images": ["spot-goldengate", "spot-fisherman"]
+          }
+        ]
+      },
+      {
+        "day": 3,
+        "city": "蒙特雷",
+        "spot_count": 3,
+        "activity_count": 2,
+        "periods": [
+          { "label": "上午", "text": "沿加州一号公路南下，抵达【大瑟尔】观景台，俯瞰海岸线最壮丽的转弯。" },
+          { "label": "下午", "text": "走进【穆尔红杉森林】，在千年红杉林间漫步，呼吸西海岸最纯净的空气。" }
+        ],
+        "spots": [
+          { "name": "大瑟尔", "description": "一号公路最精华路段，悬崖、碧海与雾线交织的景观大道。", "images": ["spot-bigsur"] },
+          { "name": "穆尔红杉森林", "description": "加州最古老的红杉保护区之一，林间木栈道平缓好走，适合亲子。", "images": ["spot-muirwoods"] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r-singapore",
+    "title": "【亲子臻选·新加坡+圣淘沙6日】国家博物馆+滨海湾花园+国立大学",
+    "days": 6,
+    "cover": "route-singapore-cover",
+    "tags": ["量身定制", "专车服务"],
+    "highlights": [
+      "亲子臻选线路，国家博物馆+滨海湾花园双馆深度游览",
+      "圣淘沙环球影城全天畅玩，孩子放电家长放松",
+      "国立大学学子导览，感受亚洲顶尖学府氛围"
+    ],
+    "spot_carousel": [
+      { "name": "滨海湾花园", "image": "dest-singapore", "city": "新加坡" },
+      { "name": "圣淘沙", "image": "dest-indonesia", "city": "新加坡" },
+      { "name": "国家博物馆", "image": "dest-malaysia", "city": "新加坡" }
+    ],
+    "cities": ["新加坡", "圣淘沙"],
+    "day_plans": [
+      {
+        "day": 1,
+        "city": "新加坡",
+        "spot_count": 2,
+        "activity_count": 2,
+        "periods": [
+          { "label": "上午", "text": "飞抵花园城市新加坡，专车接机入住酒店，滨海湾初印象。" },
+          { "label": "下午", "text": "游览【国家博物馆】，从开埠历史到现代新加坡，一条展线读懂狮城。" }
+        ],
+        "spots": [
+          { "name": "新加坡国家博物馆", "description": "新加坡最古老的博物馆，玻璃圆顶与历史展陈并重，亲子友好。", "images": ["dest-singapore"] }
+        ]
+      },
+      {
+        "day": 2,
+        "city": "圣淘沙",
+        "spot_count": 3,
+        "activity_count": 3,
+        "periods": [
+          { "label": "上午", "text": "全天畅游【圣淘沙环球影城】，七大主题区按年龄梯度畅玩。" },
+          { "label": "特别推荐", "text": "傍晚前往西乐索海滩看日落，海边晚餐后观看时光之翼水幕演出。" }
+        ],
+        "spots": [
+          { "name": "圣淘沙环球影城", "description": "东南亚唯一环球影城，亲子设施完善，芝麻街与变形金刚双热门。", "images": ["dest-indonesia"] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r-vancouver",
+    "title": "【温城山海·西岸逐光7日】煤气镇老城漫行+斯坦利公园海堤骑行",
+    "days": 7,
+    "cover": "route-vancouver-cover",
+    "tags": ["量身定制", "专车服务"],
+    "highlights": [
+      "煤气镇蒸汽钟老城漫行，斯坦利公园海堤骑行",
+      "格劳斯山观景台俯瞰温哥华全景",
+      "卡皮拉诺吊桥公园体验雨林高空漫步"
+    ],
+    "spot_carousel": [
+      { "name": "斯坦利公园", "image": "dest-canada", "city": "温哥华" },
+      { "name": "煤气镇", "image": "dest-usa", "city": "温哥华" },
+      { "name": "卡皮拉诺吊桥", "image": "dest-cuba", "city": "温哥华" }
+    ],
+    "cities": ["温哥华"],
+    "day_plans": [
+      {
+        "day": 1,
+        "city": "温哥华",
+        "spot_count": 2,
+        "activity_count": 2,
+        "periods": [
+          { "label": "上午", "text": "飞抵温哥华，煤气镇老城漫步，看世界首座蒸汽钟整点喷汽。" },
+          { "label": "下午", "text": "斯坦利公园海堤骑行，9公里海滨步道一览北岸雪山。" }
+        ],
+        "spots": [
+          { "name": "煤气镇", "description": "温哥华最古老街区，蒸汽钟每15分钟奏响汽笛，红砖街巷出片率极高。", "images": ["dest-canada"] }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "r-caribbean",
+    "title": "【探秘加勒比海8国27日】拉美巡游巴哈马小猪岛&粉红沙滩+古巴老城",
+    "days": 27,
+    "cover": "route-caribbean-cover",
+    "tags": ["量身定制", "专车服务"],
+    "highlights": [
+      "8国27日深度巡游，一次解锁加勒比海最经典目的地",
+      "巴哈马小猪岛与粉红沙滩双奇观",
+      "哈瓦那老城老爷车巡游，感受古巴旧时光"
+    ],
+    "spot_carousel": [
+      { "name": "哈瓦那老城", "image": "dest-cuba", "city": "哈瓦那" },
+      { "name": "坎昆", "image": "dest-mexico", "city": "坎昆" }
+    ],
+    "cities": ["北京", "墨西哥城", "瓜纳华托", "坎昆", "哈瓦那"],
+    "day_plans": []
+  },
+  {
+    "id": "r-bangkok",
+    "title": "【换个时区度周末·曼谷芭堤雅3晚5天】北京起止TG675-674",
+    "days": 5,
+    "cover": "route-miyun-cover",
+    "tags": ["品质纯玩"],
+    "highlights": [
+      "周末短途优选，3晚5天轻松度假",
+      "芭堤雅海上新地标 Sina Beach Club",
+      "潮流商圈与市集烟火兼得"
+    ],
+    "spot_carousel": [
+      { "name": "大皇宫", "image": "dest-thailand", "city": "曼谷" },
+      { "name": "芭堤雅海滩", "image": "dest-indonesia", "city": "芭堤雅" }
+    ],
+    "cities": ["曼谷", "芭堤雅"],
+    "day_plans": []
+  }
+]

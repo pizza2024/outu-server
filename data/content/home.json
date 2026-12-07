@@ -1,0 +1,91 @@
+{
+  "banners": [
+    {
+      "id": "bn-snow",
+      "title": "2027 全球玩雪季开启!",
+      "subtitle": "探索全球玩雪目的地",
+      "cover": "banner-snow",
+      "link_type": "tab",
+      "link_value": "destinations",
+      "sort": 1,
+      "enabled": true
+    },
+    {
+      "id": "bn-southamerica",
+      "title": "南美 6 国 33 天",
+      "subtitle": "自然 + 人文 一次走完",
+      "cover": "banner-southamerica",
+      "link_type": "tab",
+      "link_value": "destinations",
+      "sort": 2,
+      "enabled": true
+    },
+    {
+      "id": "bn-spain",
+      "title": "19℃ 暖冬 西班牙过冬",
+      "subtitle": "错峰出行 暖阳海岛",
+      "cover": "banner-spain",
+      "link_type": "tab",
+      "link_value": "destinations",
+      "sort": 3,
+      "enabled": true
+    }
+  ],
+  "services": [
+    {
+      "id": "svc-guide",
+      "title": "查玩法",
+      "subtitle": "图文攻略",
+      "icon": "🗺️",
+      "badge": "",
+      "bg": "#FFF7E6",
+      "link_type": "tab",
+      "link_value": "destinations",
+      "enabled": true
+    },
+    {
+      "id": "svc-ai",
+      "title": "问AI",
+      "subtitle": "规划行程",
+      "icon": "🤖",
+      "badge": "NEW",
+      "bg": "#EEF4FF",
+      "link_type": "consult",
+      "link_value": "",
+      "enabled": true
+    },
+    {
+      "id": "svc-custom",
+      "title": "定制出行",
+      "subtitle": "家庭 · 企业",
+      "icon": "🧭",
+      "badge": "",
+      "bg": "#E8FAF0",
+      "link_type": "consult",
+      "link_value": "",
+      "enabled": true
+    }
+  ],
+  "consult_banner": {
+    "avatar": "avatar-brand",
+    "title": "共有 786245 人咨询定制行程",
+    "ticker": [
+      "客户9150，3小时前咨询前往【澳大利亚】的亲子行程",
+      "客户2317，5小时前咨询前往【西班牙】的暖冬行程",
+      "客户6602，昨天咨询前往【南极半岛】的邮轮行程",
+      "客户0884，2小时前咨询前往【日本】的滑雪行程"
+    ]
+  },
+  "kingkong": [
+    { "id": "kk-exit", "title": "出境", "icon": "✈️", "bg": "#EAF3FF", "link_type": "tab", "link_value": "destinations", "sort": 1, "enabled": true },
+    { "id": "kk-domestic", "title": "国内", "icon": "🏯", "bg": "#F3EBFF", "link_type": "tab", "link_value": "destinations", "sort": 2, "enabled": true },
+    { "id": "kk-island", "title": "海岛", "icon": "🏝️", "bg": "#E8FAF0", "link_type": "tab", "link_value": "destinations", "sort": 3, "enabled": true },
+    { "id": "kk-cruise", "title": "邮轮", "icon": "🛳️", "bg": "#EAF3FF", "link_type": "tab", "link_value": "destinations", "sort": 4, "enabled": true },
+    { "id": "kk-polar", "title": "极地", "icon": "❄️", "bg": "#E8F6FF", "link_type": "tab", "link_value": "destinations", "sort": 5, "enabled": true },
+    { "id": "kk-family", "title": "亲子", "icon": "🎠", "bg": "#FFF4E8", "link_type": "tab", "link_value": "feed", "sort": 6, "enabled": true },
+    { "id": "kk-winter", "title": "寒假春节", "icon": "🏮", "bg": "#FFEFEF", "link_type": "tab", "link_value": "feed", "sort": 7, "enabled": true },
+    { "id": "kk-parents", "title": "父母", "icon": "💛", "bg": "#FFF9E6", "link_type": "tab", "link_value": "feed", "sort": 8, "enabled": true },
+    { "id": "kk-team", "title": "团建", "icon": "🤝", "bg": "#EEF4FF", "link_type": "consult", "link_value": "", "sort": 9, "enabled": true },
+    { "id": "kk-mustgo", "title": "必去", "icon": "🏅", "bg": "#FFF4E8", "link_type": "tab", "link_value": "destinations", "sort": 10, "enabled": true }
+  ]
+}

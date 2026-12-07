@@ -1,0 +1,104 @@
+[
+  {
+    "id": "g-antarctica",
+    "title": "北冕号·南极三岛+阿根廷",
+    "days": 24,
+    "cover": "group-antarctica",
+    "region_cat": "南北极",
+    "location_label": "南极半岛/福克兰群岛/南乔治亚岛",
+    "depart_date": "12月17日",
+    "group_size": 20,
+    "highlights": [
+      "17晚连住北冕号，一次解锁南极三岛，在…",
+      "甄选全球五星航空公司，境外BOOKING…",
+      "中文领队全程服务，邮轮配备专业探险队…"
+    ],
+    "price": 187799,
+    "price_tag": "特惠"
+  },
+  {
+    "id": "g-bangkok",
+    "title": "【换个时区度周末·曼谷芭堤雅3晚5天】北京起止TG675-674",
+    "days": 5,
+    "cover": "group-morocco",
+    "region_cat": "东南亚",
+    "location_label": "曼谷芭堤雅",
+    "depart_date": "12月17日",
+    "group_size": 8,
+    "highlights": [
+      "芭堤雅海上新地标—Sina Beach Club 海…",
+      "萨美珊岛邂逅果冻海，The Oxygen 海景…",
+      "潮流商圈与市集烟火兼得"
+    ],
+    "price": 5500,
+    "price_tag": "特惠"
+  },
+  {
+    "id": "g-europe-xmas",
+    "title": "【圣诞在路上·匈奥捷德法5国15日】沉浸式体验欧洲圣诞市集+…",
+    "days": 15,
+    "cover": "group-europe-xmas",
+    "region_cat": "欧洲",
+    "location_label": "匈牙利/捷克/奥地利…",
+    "depart_date": "12月18日",
+    "group_size": 20,
+    "highlights": [
+      "空气中弥漫着热红酒、糕点的甜蜜味道",
+      "沉浸欧洲圣诞集市氛围，品味地道风味。",
+      "布拉格老城国宾馆连住2晚—联合国文化…"
+    ],
+    "price": 35500,
+    "price_tag": "特惠"
+  },
+  {
+    "id": "g-argentina",
+    "title": "无极号·南极威德尔海+阿根廷+智利+秘鲁",
+    "days": 26,
+    "cover": "group-argentina",
+    "region_cat": "南北极",
+    "location_label": "南极半岛/阿根廷/智利/秘鲁",
+    "depart_date": "12月05日",
+    "group_size": 20,
+    "highlights": [
+      "探索南极半岛，体验极地登陆、冲锋艇巡…",
+      "游览阿根廷、智利、秘鲁经典地标，感受…",
+      "乘坐无极号豪华探险游轮，享受海上观光…"
+    ],
+    "price": 219800,
+    "price_tag": "特惠"
+  },
+  {
+    "id": "g-morocco",
+    "title": "【北非魅影·摩洛哥突尼斯14日梦幻之旅】哈桑二世清真寺+撒哈拉星空",
+    "days": 14,
+    "cover": "group-morocco",
+    "region_cat": "中东非",
+    "location_label": "摩洛哥/突尼斯",
+    "depart_date": "12月20日",
+    "group_size": 8,
+    "highlights": [
+      "卡萨布兰卡哈桑二世清真寺，海上清真寺奇观",
+      "撒哈拉沙漠星空帐篷，柏柏尔人篝火晚会",
+      "蓝白小镇舍夫沙万，随手一拍就是明信片"
+    ],
+    "price": 29800,
+    "price_tag": "特惠"
+  },
+  {
+    "id": "g-hokkaido",
+    "title": "【雪国列车·北海道6日】登别温泉+小樽运河+旭山动物园企鹅散步",
+    "days": 6,
+    "cover": "group-europe-xmas",
+    "region_cat": "亚洲其他",
+    "location_label": "北海道",
+    "depart_date": "12月22日",
+    "group_size": 6,
+    "highlights": [
+      "登别温泉酒店一泊二食，地狱谷夜景",
+      "小樽运河雪灯之路，玻璃工坊体验",
+      "旭山动物园企鹅散步冬季限定"
+    ],
+    "price": 12800,
+    "price_tag": "特惠"
+  }
+]

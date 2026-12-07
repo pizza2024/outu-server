@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鸥途 · 内容管理台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'PingFang SC', sans-serif; background: #f6f7f9; color: #1f2937; }
+  button { cursor: pointer; font-family: inherit; }
+
+  /* 登录 */
+  #login-view { max-width: 400px; margin: 12vh auto; background: #fff; border-radius: 16px; padding: 40px; box-shadow: 0 4px 24px rgba(0,0,0,.06); }
+  #login-view h1 { font-size: 22px; margin-bottom: 24px; text-align: center; }
+  #login-view input { width: 100%; padding: 12px 16px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 15px; margin-bottom: 16px; }
+  #login-view button { width: 100%; padding: 12px; background: #22c55e; color: #fff; border: none; border-radius: 999px; font-size: 16px; font-weight: 600; }
+  #login-err { color: #ef4444; font-size: 14px; margin-top: 12px; text-align: center; min-height: 18px; }
+
+  /* 主框架 */
+  #app { display: none; }
+  header { background: #fff; padding: 14px 28px; display: flex; align-items: center; border-bottom: 1px solid #eef1f6; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; flex: 1; }
+  header .muted { color: #8a94a6; font-size: 13px; margin-right: 16px; }
+  header button { background: #f2f4f7; border: none; border-radius: 999px; padding: 8px 20px; font-size: 13px; color: #4b5563; }
+  nav { display: flex; gap: 8px; padding: 16px 28px; background: #fff; border-bottom: 1px solid #eef1f6; flex-wrap: wrap; }
+  nav button { border: none; background: #f2f4f7; color: #4b5563; border-radius: 999px; padding: 9px 22px; font-size: 14px; }
+  nav button.active { background: #e8f8ef; color: #16a34a; font-weight: 700; }
+  main { padding: 24px 28px 80px; max-width: 1080px; }
+  .toolbar { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 999px; padding: 10px 24px; font-size: 14px; font-weight: 600; }
+  .btn-primary { background: #22c55e; color: #fff; }
+  .btn-plain { background: #f2f4f7; color: #4b5563; }
+  .btn-danger { background: #fef2f2; color: #ef4444; }
+  .btn-sm { padding: 6px 16px; font-size: 13px; }
+  #toast { position: fixed; left: 50%; top: 24px; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 12px 28px; border-radius: 999px; font-size: 14px; display: none; z-index: 100; }
+  #toast.err { background: #ef4444; }
+
+  /* 列表 + 编辑 */
+  .item-list { display: flex; flex-direction: column; gap: 12px; }
+  .item-card { background: #fff; border-radius: 14px; padding: 18px 22px; display: flex; align-items: center; gap: 16px; border: 1px solid #eef1f6; }
+  .item-card .thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #eef1f6; }
+  .item-card .meta { flex: 1; min-width: 0; }
+  .item-card .meta .t { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-card .meta .s { font-size: 12px; color: #8a94a6; margin-top: 4px; }
+  textarea.code { width: 100%; min-height: 420px; font-family: 'SF Mono', Menlo, monospace; font-size: 13px; line-height: 1.6; padding: 18px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fafafa; resize: vertical; }
+  .editor-bar { display: flex; gap: 12px; margin: 16px 0; align-items: center; }
+  .hint { color: #8a94a6; font-size: 13px; line-height: 1.7; }
+  .grid-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+  .grid-table th, .grid-table td { padding: 10px 12px; border-bottom: 1px solid #eef1f6; text-align: left; font-size: 14px; }
+  .grid-table th { background: #f9fafb; color: #6b7280; font-weight: 600; font-size: 13px; }
+  .grid-table input { width: 100%; padding: 7px 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; }
+  .form-row { margin-bottom: 18px; }
+  .form-row label { display: block; font-size: 13px; color: #6b7280; margin-bottom: 6px; font-weight: 600; }
+  .form-row input, .form-row textarea { width: 100%; padding: 11px 14px; border: 1px solid #e5e7eb; border-radius: 10px; font-size: 14px; font-family: inherit; }
+  .img-grid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .img-cell { position: relative; width: 120px; }
+  .img-cell img { width: 120px; height: 120px; object-fit: cover; border-radius: 10px; background: #eef1f6; }
+  .img-cell .k { font-size: 11px; color: #6b7280; margin-top: 4px; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<div id="login-view">
+  <h1>鸥途 · 内容管理台</h1>
+  <input id="login-user" placeholder="账号" autocomplete="username">
+  <input id="login-pass" type="password" placeholder="密码" autocomplete="current-password">
+  <button onclick="doLogin()">登 录</button>
+  <div id="login-err"></div>
+</div>
+
+<div id="app">
+  <header>
+    <h1>鸥途 · 内容管理台</h1>
+    <span class="muted" id="store-kind"></span>
+    <button onclick="doLogout()">退出登录</button>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="panel"></main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= 基础 ================= */
+const $ = (s) => document.querySelector(s)
+const state = { token: sessionStorage.getItem('outu_admin_token') || '', bundle: null, tab: 'routes', editing: null }
+
+const TABS = [
+  ['home', '首页运营'], ['routes', '行程'], ['notes', '笔记'], ['groupProducts', '轻奢小团'],
+  ['destinations', '目的地'], ['regions', '大区'], ['site', '站点配置'],
+  ['images', '图片'], ['export', '导出备份']
+]
+
+function toast(msg, isErr) {
+  const el = $('#toast')
+  el.textContent = msg
+  el.className = isErr ? 'err' : ''
+  el.style.display = 'block'
+  setTimeout(() => (el.style.display = 'none'), 3000)
+}
+
+async function api(method, path, body, isForm) {
+  const res = await fetch('/admin/api' + path, {
+    method,
+    headers: {
+      ...(state.token ? { authorization: 'Bearer ' + state.token } : {}),
+      ...(body && !isForm ? { 'content-type': 'application/json' } : {})
+    },
+    body: body ? (isForm ? body : JSON.stringify(body)) : undefined
+  })
+  if (res.status === 401) { doLogout(true); throw new Error('登录已过期') }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || data.message || ('HTTP ' + res.status))
+  return data
+}
+
+async function doLogin() {
+  $('#login-err').textContent = ''
+  try {
+    const data = await api('POST', '/login', { username: $('#login-user').value.trim(), password: $('#login-pass').value })
+    state.token = data.token
+    sessionStorage.setItem('outu_admin_token', data.token)
+    await boot()
+  } catch (e) { $('#login-err').textContent = e.message }
+}
+function doLogout(silent) {
+  if (state.token) api('POST', '/logout').catch(() => {})
+  state.token = ''
+  sessionStorage.removeItem('outu_admin_token')
+  $('#app').style.display = 'none'
+  $('#login-view').style.display = 'block'
+  if (!silent) toast('已退出登录')
+}
+
+/* ================= 启动与渲染 ================= */
+async function boot() {
+  $('#login-view').style.display = 'none'
+  $('#app').style.display = 'block'
+  await loadBundle()
+  renderTabs()
+  renderPanel()
+}
+
+async function loadBundle() {
+  state.bundle = await api('GET', '/content')
+}
+
+function renderTabs() {
+  $('#tabs').innerHTML = TABS.map(([k, label]) =>
+    `<button class="${k === state.tab ? 'active' : ''}" onclick="switchTab('${k}')">${label}</button>`).join('')
+}
+function switchTab(k) { state.tab = k; state.editing = null; renderTabs(); renderPanel() }
+
+function itemLabel(kind, it) {
+  if (kind === 'site') return ''
+  return it.title || it.name || it.id
+}
+function itemSub(kind, it) {
+  if (kind === 'routes') return `${it.days}天 · ${(it.cities || []).join(' ')} · ${it.id}`
+  if (kind === 'notes') return `📍${it.location_tag} · ${it.author?.name} · ♡${it.likes} · ${it.id}`
+  if (kind === 'groupProducts') return `${it.days}天 · ¥${it.price} · ${it.region_cat} · ${it.id}`
+  if (kind === 'destinations') return `${it.region_id} · ${it.type} · ${it.cover} · ${it.id}`
+  if (kind === 'regions') return `sort=${it.sort} · ${it.id}`
+  return it.id
+}
+function coverKey(it) { return it.cover || (it.author && it.author.avatar) || '' }
+const isArr = (kind) => kind !== 'site'
+
+function renderPanel() {
+  const k = state.tab
+  const panel = $('#panel')
+  if (k === 'home') return renderHome(panel)
+  if (k === 'site') return renderSite(panel)
+  if (k === 'images') return renderImages(panel)
+  if (k === 'export') return renderExport(panel)
+
+  const list = state.bundle[k] || []
+
+  // 编辑态：JSON 文本编辑单条
+  if (state.editing !== null) {
+    const it = list[state.editing]
+    panel.innerHTML = `
+      <div class="toolbar">
+        <button class="btn btn-plain" onclick="cancelEdit()">← 返回列表</button>
+        <button class="btn btn-primary" onclick="saveItem()">保存（服务端校验后生效）</button>
+        <span class="hint">正在编辑：${itemLabel(k, it)}（第 ${state.editing + 1} 条）</span>
+      </div>
+      <textarea class="code" id="editor">${escapeHtml(JSON.stringify(it, null, 2))}</textarea>`
+    return
+  }
+
+  // 平铺表格类：大区 / 目的地
+  if (k === 'regions' || k === 'destinations') return renderGrid(panel, k, list)
+
+  // 卡片列表类：行程 / 笔记 / 小团
+  panel.innerHTML = `
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="addItem()">+ 新增${tabLabel(k)}</button>
+      <span class="hint">共 ${list.length} 条；点「编辑」修改，保存后立即对小程序生效</span>
+    </div>
+    <div class="item-list">
+      ${list.map((it, i) => `
+        <div class="item-card">
+          <img class="thumb" src="${imgSrc(coverKey(it))}" onerror="this.style.visibility='hidden'">
+          <div class="meta">
+            <div class="t">${escapeHtml(itemLabel(k, it))}</div>
+            <div class="s">${escapeHtml(itemSub(k, it))}</div>
+          </div>
+          <button class="btn btn-plain btn-sm" onclick="editItem(${i})">编辑</button>
+          <button class="btn btn-danger btn-sm" onclick="delItem(${i})">删除</button>
+        </div>`).join('')}
+    </div>`
+}
+
+function tabLabel(k) { return { routes: '行程', notes: '笔记', groupProducts: '小团' }[k] || k }
+
+/* ---------- 卡片列表操作 ---------- */
+function editItem(i) { state.editing = i; renderPanel() }
+function cancelEdit() { state.editing = null; renderPanel() }
+
+function addItem() {
+  const k = state.tab
+  const list = state.bundle[k]
+  const tpl = {
+    routes: { id: 'r-' + Date.now(), title: '新行程', days: 5, cover: 'dest-singapore', tags: ['量身定制'], highlights: [], spot_carousel: [], cities: [], day_plans: [] },
+    notes: { id: 'n-' + Date.now(), title: '新笔记', cover: 'note-poland', author: { name: '6人游欧洲部', avatar: 'avatar-1', verified: true }, likes: 0, location_tag: '', body: '' },
+    groupProducts: { id: 'g-' + Date.now(), title: '新产品', days: 5, cover: 'group-antarctica', region_cat: '东南亚', location_label: '', depart_date: '12月20日', group_size: 8, highlights: [], price: 9999, price_tag: '特惠' }
+  }[k]
+  if (!tpl) return
+  list.unshift(tpl)
+  state.editing = 0
+  renderPanel()
+  toast('已新增一条草稿，编辑后保存')
+}
+
+async function saveItem() {
+  const k = state.tab
+  let data
+  try { data = JSON.parse($('#editor').value) } catch (e) { return toast('JSON 格式错误：' + e.message, true) }
+  const list = [...state.bundle[k]]
+  list[state.editing] = data
+  await saveCollection(k, list)
+  state.editing = null
+  renderPanel()
+}
+
+async function delItem(i) {
+  const k = state.tab
+  if (!confirm('确定删除「' + itemLabel(k, state.bundle[k][i]) + '」？')) return
+  const list = state.bundle[k].filter((_, x) => x !== i)
+  await saveCollection(k, list)
+  renderPanel()
+}
+
+/** 保存集合：state 先行更新，失败回滚 */
+async function saveCollection(k, list) {
+  const old = state.bundle[k]
+  state.bundle[k] = list
+  try {
+    await api('PUT', '/content/' + fileKey(k), { data: list })
+    toast('已保存并生效')
+  } catch (e) {
+    state.bundle[k] = old
+    toast('保存失败：' + e.message, true)
+    throw e
+  }
+}
+function fileKey(k) { return k === 'groupProducts' ? 'group-products' : k }
+
+/* ---------- 平铺表格（大区 / 目的地） ---------- */
+function renderGrid(panel, k, list) {
+  const cols = k === 'regions'
+    ? [['id', 'ID'], ['name', '名称'], ['sort', '排序']]
+    : [['id', 'ID'], ['name', '名称'], ['region_id', '大区ID'], ['type', '类型(country/city/theme)'], ['cover', '图片键'], ['hot', '热门']]
+  panel.innerHTML = `
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="addRow()">+ 新增一行</button>
+      <button class="btn btn-primary" onclick="saveGrid()">保存全部</button>
+      <span class="hint">共 ${list.length} 行；cover 填图片键名（见「图片」页）；热门勾选后显示在小程序目的地页顶部</span>
+    </div>
+    <table class="grid-table"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${list.map((it, i) => `
+      <tr>${cols.map(([f]) => `<td>${
+        f === 'hot'
+          ? `<input type="checkbox" data-i="${i}" data-f="hot" ${it.hot ? 'checked' : ''} style="width:auto">`
+          : `<input data-i="${i}" data-f="${f}" value="${escapeAttr(String(it[f] ?? ''))}">`
+      }</td>`).join('')}
+        <td><button class="btn btn-danger btn-sm" onclick="delRow(${i})">删</button></td></tr>`).join('')}
+    </tbody></table>`
+}
+function addRow() {
+  const k = state.tab
+  const row = k === 'regions'
+    ? { id: 'r' + Date.now(), name: '新区', sort: 99 }
+    : { id: 'd-' + Date.now(), name: '新目的地', cover: 'dest-singapore', region_id: state.bundle.regions[0]?.id || '', type: 'country', hot: false }
+  state.bundle[k].push(row)
+  renderPanel()
+}
+function delRow(i) { state.bundle[state.tab].splice(i, 1); renderPanel() }
+async function saveGrid() {
+  const k = state.tab
+  const rows = [...$(`#panel tbody`).querySelectorAll('tr')].map(tr => {
+    const o = {}
+    tr.querySelectorAll('input').forEach(inp => {
+      const f = inp.dataset.f
+      if (inp.type === 'checkbox') o[f] = inp.checked
+      else o[f] = f === 'sort' ? Number(inp.value) || 0 : inp.value
+    })
+    return o
+  })
+  await saveCollection(k, rows)
+}
+
+/* ---------- 首页运营（banner / 服务卡 / 金刚区 / 咨询条） ---------- */
+const LINK_OPTS = [['tab', 'tab 跳 tabBar 页'], ['page', 'page 跳内页(路径)'], ['consult', 'consult 咨询弹窗'], ['none', 'none 无跳转']]
+const TAB_PAGES = ['home', 'destinations', 'feed', 'groups', 'mine']
+
+function linkSelect(name, val) {
+  return `<select name="${name}" class="lnk-type">${LINK_OPTS.map(([v, t]) =>
+    `<option value="${v}" ${v === val ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+}
+
+function renderHome(panel) {
+  const h = state.bundle.home || { banners: [], services: [], kingkong: [], consult_banner: { avatar: '', title: '', ticker: [] } }
+  state.bundle.home = h
+  const cb = h.consult_banner || { avatar: '', title: '', ticker: [] }
+  panel.innerHTML = `
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="saveHome()">保存全部并生效</button>
+      <span class="hint">小程序首页即时生效；link_value：tab 填 ${TAB_PAGES.join(' / ')}，page 填 /pages/xxx/xxx</span>
+    </div>
+
+    <h3 style="margin:8px 0 14px">Banner 走马灯</h3>
+    <div class="item-list" id="home-banners">
+      ${h.banners.map((b, i) => `
+        <div class="item-card" style="flex-wrap:wrap">
+          <img class="thumb" src="${imgSrc(b.cover)}" onerror="this.style.visibility='hidden'">
+          <div class="meta" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;flex:2">
+            <input data-i="${i}" data-f="title" value="${escapeAttr(b.title)}" placeholder="标题">
+            <input data-i="${i}" data-f="subtitle" value="${escapeAttr(b.subtitle || '')}" placeholder="副标题">
+            <input data-i="${i}" data-f="cover" value="${escapeAttr(b.cover)}" placeholder="图片键">
+            <span style="display:flex;gap:8px;align-items:center">
+              ${linkSelect(`lnk-${i}`, b.link_type)}
+              <input data-i="${i}" data-f="link_value" value="${escapeAttr(b.link_value || '')}" placeholder="链接值">
+            </span>
+            <span style="display:flex;gap:14px;align-items:center;font-size:13px;color:#6b7280">
+              排序 <input data-i="${i}" data-f="sort" type="number" value="${b.sort}" style="width:70px">
+              <label><input data-i="${i}" data-f="enabled" type="checkbox" ${b.enabled ? 'checked' : ''}> 启用</label>
+            </span>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="delHomeItem('banners', ${i})">删除</button>
+        </div>`).join('')}
+    </div>
+    <div class="toolbar" style="margin-top:12px"><button class="btn btn-plain" onclick="addBanner()">+ 新增 Banner</button></div>
+
+    <h3 style="margin:28px 0 14px">服务卡（查玩法 / 问AI / 定制出行）</h3>
+    <div class="item-list">
+      ${h.services.map((s, i) => `
+        <div class="item-card" style="flex-wrap:wrap">
+          <div class="meta" style="display:grid;grid-template-columns:70px 1fr 1fr;gap:8px 14px;flex:2;align-items:center">
+            <span style="font-size:32px;text-align:center">${escapeHtml(s.icon || '·')}</span>
+            <input data-sec="services" data-i="${i}" data-f="title" value="${escapeAttr(s.title)}" placeholder="标题">
+            <input data-sec="services" data-i="${i}" data-f="subtitle" value="${escapeAttr(s.subtitle)}" placeholder="副标题">
+            <input data-sec="services" data-i="${i}" data-f="icon" value="${escapeAttr(s.icon)}" placeholder="图标 emoji" title="图标 emoji">
+            <input data-sec="services" data-i="${i}" data-f="badge" value="${escapeAttr(s.badge || '')}" placeholder="角标(如 NEW)">
+            <input data-sec="services" data-i="${i}" data-f="bg" value="${escapeAttr(s.bg || '#F2F4F7')}" placeholder="背景色 #hex">
+            <span style="display:flex;gap:8px;align-items:center">
+              ${linkSelect(`svc-lnk-${i}`, s.link_type).replace('class="lnk-type"', 'class="lnk-type" data-sec="services"')}
+              <input data-sec="services" data-i="${i}" data-f="link_value" value="${escapeAttr(s.link_value || '')}" placeholder="链接值">
+            </span>
+            <label style="font-size:13px;color:#6b7280"><input data-sec="services" data-i="${i}" data-f="enabled" type="checkbox" ${s.enabled ? 'checked' : ''}> 启用</label>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="delHomeItem('services', ${i})">删除</button>
+        </div>`).join('')}
+    </div>
+    <div class="toolbar" style="margin-top:12px"><button class="btn btn-plain" onclick="addService()">+ 新增服务卡</button></div>
+
+    <h3 style="margin:28px 0 14px">咨询滚动条</h3>
+    <div class="item-card" style="flex-wrap:wrap">
+      <div class="meta" style="display:grid;grid-template-columns:120px 1fr;gap:8px 14px;flex:2">
+        <img class="thumb" src="${imgSrc(cb.avatar)}" onerror="this.style.visibility='hidden'">
+        <span style="display:flex;flex-direction:column;gap:8px">
+          <input id="cb-avatar" value="${escapeAttr(cb.avatar)}" placeholder="头像图片键">
+          <input id="cb-title" value="${escapeAttr(cb.title)}" placeholder="标题，如：共有 786245 人咨询定制行程">
+        </span>
+      </div>
+    </div>
+    <div class="form-row" style="margin-top:12px"><label>滚动咨询文案（一行一条，首页轮播）</label>
+      <textarea id="cb-ticker" rows="5">${escapeHtml((cb.ticker || []).join('\n'))}</textarea></div>
+
+    <h3 style="margin:28px 0 14px">金刚区分类</h3>
+    <table class="grid-table"><thead><tr>
+      <th style="width:56px">图标</th><th>名称</th><th>背景色</th><th>链接类型</th><th>链接值</th><th style="width:70px">排序</th><th style="width:56px">启用</th><th></th>
+    </tr></thead><tbody>
+      ${h.kingkong.map((k, i) => `
+        <tr>
+          <td><input data-sec="kingkong" data-i="${i}" data-f="icon" value="${escapeAttr(k.icon)}"></td>
+          <td><input data-sec="kingkong" data-i="${i}" data-f="title" value="${escapeAttr(k.title)}"></td>
+          <td><input data-sec="kingkong" data-i="${i}" data-f="bg" value="${escapeAttr(k.bg || '#F2F4F7')}"></td>
+          <td>${linkSelect(`kk-lnk-${i}`, k.link_type).replace('class="lnk-type"', 'class="lnk-type" data-sec="kingkong"')}</td>
+          <td><input data-sec="kingkong" data-i="${i}" data-f="link_value" value="${escapeAttr(k.link_value || '')}"></td>
+          <td><input data-sec="kingkong" data-i="${i}" data-f="sort" type="number" value="${k.sort}"></td>
+          <td style="text-align:center"><input data-sec="kingkong" data-i="${i}" data-f="enabled" type="checkbox" ${k.enabled ? 'checked' : ''}></td>
+          <td><button class="btn btn-danger btn-sm" onclick="delHomeItem('kingkong', ${i})">删</button></td>
+        </tr>`).join('')}
+    </tbody></table>
+    <div class="toolbar" style="margin-top:12px"><button class="btn btn-plain" onclick="addKingkong()">+ 新增一行</button></div>
+  `
+  // 修正服务卡/金刚区 select 的 data-sec/data-i（linkSelect 只带 name）
+  panel.querySelectorAll('select.lnk-type').forEach(sel => {
+    const sec = sel.getAttribute('data-sec')
+    if (sec) { sel.dataset.i = sel.name.split('-').pop() }
+  })
+}
+
+function addBanner() {
+  state.bundle.home.banners.push({ id: 'bn-' + Date.now(), title: '新 Banner', subtitle: '', cover: 'banner-snow', link_type: 'tab', link_value: 'destinations', sort: state.bundle.home.banners.length + 1, enabled: true })
+  renderPanel()
+}
+function addService() {
+  state.bundle.home.services.push({ id: 'svc-' + Date.now(), title: '新服务', subtitle: '', icon: '✨', badge: '', bg: '#F2F4F7', link_type: 'none', link_value: '', enabled: true })
+  renderPanel()
+}
+function addKingkong() {
+  state.bundle.home.kingkong.push({ id: 'kk-' + Date.now(), title: '新分类', icon: '✨', bg: '#F2F4F7', link_type: 'none', link_value: '', sort: state.bundle.home.kingkong.length + 1, enabled: true })
+  renderPanel()
+}
+function delHomeItem(sec, i) { state.bundle.home[sec].splice(i, 1); renderPanel() }
+
+async function saveHome() {
+  const h = state.bundle.home
+  // banner（section 内 input 无 data-sec，单独收集）
+  const readRow = (sec, i) => {
+    const o = {}
+    document.querySelectorAll(`#panel [data-sec="${sec}"][data-i="${i}"]`).forEach(el => {
+      const f = el.dataset.f
+      if (el.type === 'checkbox') o[f] = el.checked
+      else if (el.type === 'number') o[f] = Number(el.value) || 0
+      else o[f] = el.value
+    })
+    const sel = document.querySelector(`#panel select[data-sec="${sec}"][data-i="${i}"]`)
+    if (sel) o.link_type = sel.value
+    return o
+  }
+  // banner（容器 #home-banners 内 input 只有 data-i，单独收集）
+  document.querySelectorAll('#home-banners .item-card').forEach((card, i) => {
+    const o = {}
+    card.querySelectorAll('input[data-f]').forEach(el => {
+      const f = el.dataset.f
+      if (el.type === 'checkbox') o[f] = el.checked
+      else if (el.type === 'number') o[f] = Number(el.value) || 0
+      else o[f] = el.value
+    })
+    const sel = card.querySelector('select')
+    if (sel) o.link_type = sel.value
+    h.banners[i] = { ...h.banners[i], ...o }
+  })
+  h.services = h.services.map((s, i) => ({ ...s, ...readRow('services', i) }))
+  h.kingkong = h.kingkong.map((k, i) => ({ ...k, ...readRow('kingkong', i) }))
+  h.consult_banner = {
+    avatar: $('#cb-avatar').value.trim(),
+    title: $('#cb-title').value.trim(),
+    ticker: $('#cb-ticker').value.split('\n').map(s => s.trim()).filter(Boolean)
+  }
+  const old = state.bundle.home
+  try {
+    await api('PUT', '/content/home', { data: h })
+    toast('已保存并生效')
+  } catch (e) {
+    state.bundle.home = old
+    toast('保存失败：' + e.message, true)
+  }
+}
+
+
+function renderSite(panel) {
+  const s = state.bundle.site || { brand: '', consult: { wechat: '', qrcode: '' }, agreement: '', privacy: '' }
+  panel.innerHTML = `
+    <div class="toolbar"><button class="btn btn-primary" onclick="saveSite()">保存站点配置</button></div>
+    <div class="form-row"><label>品牌名</label><input id="s-brand" value="${escapeAttr(s.brand)}"></div>
+    <div class="form-row"><label>顾问微信号</label><input id="s-wechat" value="${escapeAttr(s.consult?.wechat || '')}"></div>
+    <div class="form-row"><label>咨询二维码图片键</label><input id="s-qrcode" value="${escapeAttr(s.consult?.qrcode || '')}"></div>
+    <div class="form-row"><label>用户协议</label><textarea id="s-agreement" rows="5">${escapeHtml(s.agreement || '')}</textarea></div>
+    <div class="form-row"><label>隐私政策</label><textarea id="s-privacy" rows="5">${escapeHtml(s.privacy || '')}</textarea></div>`
+}
+async function saveSite() {
+  const data = {
+    brand: $('#s-brand').value.trim(),
+    consult: { wechat: $('#s-wechat').value.trim(), qrcode: $('#s-qrcode').value.trim() },
+    agreement: $('#s-agreement').value.trim(),
+    privacy: $('#s-privacy').value.trim()
+  }
+  state.bundle.site = data
+  try {
+    await api('PUT', '/content/site', { data })
+    toast('已保存并生效')
+  } catch (e) { toast('保存失败：' + e.message, true) }
+}
+
+/* ---------- 图片 ---------- */
+function renderImages(panel) {
+  panel.innerHTML = `
+    <div class="toolbar">
+      <input type="file" id="img-file" accept="image/*" multiple>
+      <button class="btn btn-primary" onclick="uploadImages()">上传（自动压成 webp）</button>
+      <span class="hint">键名 = 文件名（小写、去扩展）；内容里填键名即可引用</span>
+    </div>
+    <div id="img-progress" class="hint"></div>
+    <div class="img-grid" id="img-grid"><span class="hint">加载中…</span></div>`
+  api('GET', '/images').then(keys => {
+    $('#img-grid').innerHTML = keys.map(k => `
+      <div class="img-cell">
+        <img src="${imgSrc(k)}" onerror="this.style.visibility='hidden'">
+        <div class="k">${escapeHtml(k)}</div>
+      </div>`).join('') || '<span class="hint">暂无图片</span>'
+  }).catch(e => { $('#img-grid').innerHTML = '<span class="hint">加载失败：' + e.message + '</span>' })
+}
+
+async function uploadImages() {
+  const files = [...$('#img-file').files]
+  if (!files.length) return toast('请先选择图片', true)
+  const prog = $('#img-progress')
+  for (const f of files) {
+    prog.textContent = '正在处理：' + f.name
+    const blob = await toWebp(f)
+    const key = f.name.replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    const fd = new FormData()
+    fd.append('file', new File([blob], key + '.webp', { type: 'image/webp' }))
+    try {
+      const r = await api('POST', '/images', fd, true)
+      prog.textContent = `已上传 ${f.name} → 键名「${r.key}」`
+    } catch (e) { prog.textContent = f.name + ' 上传失败：' + e.message }
+  }
+  toast('上传完成')
+  renderImages()
+}
+
+/** 浏览器端压缩：最大宽 1080，转 webp */
+function toWebp(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, 1080 / img.width)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('压缩失败'))), 'image/webp', 0.82)
+    }
+    img.onerror = () => reject(new Error('图片读取失败'))
+    img.src = URL.createObjectURL(file)
+  })
+}
+
+/* ---------- 导出 ---------- */
+function renderExport(panel) {
+  panel.innerHTML = `
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="doExport()">导出完整内容包 JSON</button>
+    </div>
+    <p class="hint">导出包含七份内容（home / regions / destinations / routes / notes / groupProducts / site）与一个导出时间戳，可作为备份或迁移用。</p>`
+}
+async function doExport() {
+  const res = await fetch('/admin/api/export', { headers: { authorization: 'Bearer ' + state.token } })
+  if (!res.ok) return toast('导出失败', true)
+  const blob = await res.blob()
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'outu-content-backup.json'
+  a.click()
+  toast('已导出')
+}
+
+/* ---------- 工具 ---------- */
+function imgSrc(key) {
+  if (!key) return ''
+  if (/^https?:\/\//.test(key)) return key
+  return (window.__IMG_BASE__ || '/admin/api/img/') + key + '.webp'
+}
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+function escapeAttr(s) { return escapeHtml(s).replace(/"/g, '&quot;') }
+
+/* ---------- 启动 ---------- */
+if (state.token) boot().catch(() => doLogout(true))
+$('#login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin() })
+</script>
+</body>
+</html>

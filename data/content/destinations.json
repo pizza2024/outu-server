@@ -1,0 +1,130 @@
+[
+  {
+    "id": "d-singapore",
+    "name": "新加坡",
+    "cover": "dest-singapore",
+    "region_id": "sea",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-malaysia",
+    "name": "马来西亚",
+    "cover": "dest-malaysia",
+    "region_id": "sea",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-indonesia",
+    "name": "印度尼西亚",
+    "cover": "dest-indonesia",
+    "region_id": "sea",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-thailand",
+    "name": "泰国",
+    "cover": "dest-thailand",
+    "region_id": "sea",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-cambodia",
+    "name": "柬埔寨",
+    "cover": "dest-cambodia",
+    "region_id": "sea",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-laos",
+    "name": "老挝",
+    "cover": "dest-laos",
+    "region_id": "sea",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-vietnam",
+    "name": "越南",
+    "cover": "dest-vietnam",
+    "region_id": "sea",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-usa",
+    "name": "美国",
+    "cover": "dest-usa",
+    "region_id": "na",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-canada",
+    "name": "加拿大",
+    "cover": "dest-canada",
+    "region_id": "na",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-mexico",
+    "name": "墨西哥",
+    "cover": "dest-mexico",
+    "region_id": "na",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-cuba",
+    "name": "古巴",
+    "cover": "dest-cuba",
+    "region_id": "na",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-australia",
+    "name": "澳大利亚",
+    "cover": "dest-australia",
+    "region_id": "anz",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-japan",
+    "name": "日本",
+    "cover": "dest-japan",
+    "region_id": "kor",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-korea",
+    "name": "韩国",
+    "cover": "dest-korea",
+    "region_id": "kor",
+    "type": "country",
+    "hot": false
+  },
+  {
+    "id": "d-france",
+    "name": "法国",
+    "cover": "dest-france",
+    "region_id": "eur",
+    "type": "country",
+    "hot": true
+  },
+  {
+    "id": "d-italy",
+    "name": "意大利",
+    "cover": "dest-italy",
+    "region_id": "eur",
+    "type": "country",
+    "hot": false
+  }
+]
