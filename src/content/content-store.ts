@@ -93,24 +93,6 @@ export class LocalContentStore implements ContentStore {
  */
 const WX_API_AGENT = new https.Agent({ rejectUnauthorized: false })
 
-function wxApiGet(url: string): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const req = https.get(url, { agent: WX_API_AGENT, timeout: 15000 }, (res) => {
-      let raw = ''
-      res.on('data', (chunk) => (raw += chunk))
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(raw))
-        } catch {
-          reject(new Error(`微信接口返回非 JSON（HTTP ${res.statusCode}）`))
-        }
-      })
-    })
-    req.on('timeout', () => req.destroy(new Error('ETIMEDOUT')))
-    req.on('error', reject)
-  })
-}
-
 function wxApiPost(url: string, body: unknown): Promise<any> {
   return new Promise((resolve, reject) => {
     const payload = JSON.stringify(body)
@@ -225,14 +207,18 @@ export class CloudStorageStore implements ContentStore {
     this.env = process.env.CLOUD_ENV as string
   }
 
-  /** access_token 缓存获取（云开发 API 与小程序全局 token 共用） */
+  /** access_token 缓存获取（云开发 API 与小程序全局 token 共用）。
+   *  用 getStableAccessToken：与旧接口互斥不同，稳定接口签发的 token 不会被
+   *  其他实例（线上云托管 / 本地 dev）重新获取而顶掉，双实例并存必备。 */
   private async getAccessToken(): Promise<string> {
     if (this.token && Date.now() < this.token.expiresAt) return this.token.value
     const appid = process.env.WX_APPID as string
     const secret = process.env.WX_SECRET as string
-    const data = await wxApiGet(
-      `https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=${appid}&secret=${secret}`
-    )
+    const data = await wxApiPost('https://api.weixin.qq.com/cgi-bin/stable_token', {
+      grant_type: 'client_credential',
+      appid,
+      secret
+    })
     if (!data.access_token) {
       throw new Error(`获取 access_token 失败：${data.errcode} ${data.errmsg}`)
     }
