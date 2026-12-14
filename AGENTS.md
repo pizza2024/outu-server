@@ -81,6 +81,9 @@ npm run db:migrate            # 执行数据库迁移
 npm run db:seed               # 写入演示账号：平台 13800000000 / 老板 13800000001 / 队长 13800000002 / 导游 13800000003（密码均 Demo@123456）
 npm run dev                   # http://127.0.0.1:3100/console 为业务管理端，/admin 为内容管理台
 
+# 本地库密码：通过环境变量 ${POSTGRES_PASSWORD} 配置，默认 outu-local-dev-2026（已存在的数据卷不会被改密）
+# 新建成员/开通老板账号不再使用固定默认密码：留空自动生成随机初始密码，首次登录强制修改
+
 # 修改业务管理端前端（outu-server/admin-web/）：
 cd admin-web && npm install
 npm run dev                   # Vite 热更新（5173 端口，/api 自动代理到 3100）

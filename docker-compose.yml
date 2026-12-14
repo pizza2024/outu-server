@@ -7,7 +7,7 @@ services:
       - '5432:5432'
     environment:
       POSTGRES_USER: outu
-      POSTGRES_PASSWORD: outu_dev_2026
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-outu-local-dev-2026}
       POSTGRES_DB: outu
     volumes:
       - outu-postgres-data:/var/lib/postgresql/data

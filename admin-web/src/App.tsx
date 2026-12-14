@@ -4,6 +4,7 @@ import { Spin } from 'antd'
 import { useAuth } from './store'
 import AdminLayout from './layouts/AdminLayout'
 import Login from './pages/Login'
+import ForceChangePassword from './pages/ForceChangePassword'
 import Dashboard from './pages/Dashboard'
 import BrandSettings from './pages/BrandSettings'
 import Teams from './pages/Teams'
@@ -31,6 +32,8 @@ export default function App() {
       </div>
     )
   }
+
+  if (session?.must_change_password) return <ForceChangePassword />
 
   return (
     <Routes>

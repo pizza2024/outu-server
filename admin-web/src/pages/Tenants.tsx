@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, Table, Tag, Button, Modal, Form, Input, Select, Space, App } from 'antd'
+import { Card, Table, Tag, Button, Modal, Form, Input, Select, Space, App, Typography } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { api } from '../api'
 import { yuan, fmtDate } from '../constants'
@@ -23,8 +23,24 @@ export default function Tenants() {
   const create = async () => {
     const values = await createForm.validateFields()
     try {
-      await api('POST', '/api/platform/tenants', values)
-      message.success('老板品牌已开通')
+      const res = await api<{ initial_password?: string }>('POST', '/api/platform/tenants', values)
+      if (res?.initial_password) {
+        Modal.info({
+          title: '老板品牌已开通',
+          content: (
+            <Typography.Paragraph copyable={{ text: `${values.owner_phone} ${res.initial_password}` }}>
+              老板登录手机号：{values.owner_phone}
+              <br />
+              初始密码：{res.initial_password}
+              <br />
+              首次登录会要求修改密码。
+            </Typography.Paragraph>
+          ),
+          okText: '我已保存'
+        })
+      } else {
+        message.success('老板品牌已开通（该手机号已有账号，未重置密码）')
+      }
       setCreateOpen(false)
       createForm.resetFields()
       load()
@@ -90,12 +106,14 @@ export default function Tenants() {
       />
 
       <Modal title='开通老板品牌' open={createOpen} onOk={create} onCancel={() => setCreateOpen(false)} destroyOnClose>
-        <Form form={createForm} layout='vertical' initialValues={{ password: '123456', plan_id: plans[0]?.id }}>
+        <Form form={createForm} layout='vertical' initialValues={{ plan_id: plans[0]?.id }}>
           <Form.Item name='name' label='品牌名称' rules={[{ required: true }]}><Input placeholder='如：西域风光定制旅行' /></Form.Item>
           <Form.Item name='slug' label='品牌标识 slug'><Input placeholder='如：xinjiang（留空自动生成）' /></Form.Item>
           <Form.Item name='owner_phone' label='老板手机号' rules={[{ required: true, pattern: /^1\d{10}$/, message: '请输入正确手机号' }]}><Input /></Form.Item>
           <Form.Item name='owner_nickname' label='老板昵称'><Input /></Form.Item>
-          <Form.Item name='password' label='初始密码' rules={[{ required: true, min: 6 }]}><Input.Password /></Form.Item>
+          <Form.Item name='password' label='初始密码' extra='留空则自动生成随机密码，老板首次登录需修改' rules={[{ min: 6, message: '密码至少 6 位' }]}>
+            <Input.Password placeholder='留空自动生成' autoComplete='new-password' />
+          </Form.Item>
           <Form.Item name='plan_id' label='开通套餐'><Select options={plans.map((p) => ({ value: p.id, label: `${p.name}（${yuan(p.priceCents)}）` }))} /></Form.Item>
         </Form>
       </Modal>

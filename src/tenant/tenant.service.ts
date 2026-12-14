@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
-import { hashPassword } from '../common/password'
+import { generatePassword, hashPassword } from '../common/password'
 import { TenantMembership } from '../common/auth.types'
 import { PrismaService } from '../prisma/prisma.service'
 
@@ -147,12 +147,14 @@ export class TenantService {
     }
 
     let user = await this.prisma.user.findUnique({ where: { phone } })
+    const initialPassword = user ? '' : (body.password?.trim() || generatePassword())
+    if (initialPassword && initialPassword.length < 6) throw new BadRequestException({ error: '初始密码至少 6 位' })
     if (!user) {
       user = await this.prisma.user.create({
         data: {
           phone,
           nickname: body.nickname?.trim() || `导游${phone.slice(-4)}`,
-          passwordHash: hashPassword(body.password || '123456'),
+          passwordHash: hashPassword(initialPassword),
           mustChangePassword: true
         }
       })
@@ -163,7 +165,7 @@ export class TenantService {
     if (role === 'leader') {
       await this.prisma.team.update({ where: { id: body.team_id! }, data: { leaderId: user.id } })
     }
-    return { ...membership, user }
+    return { ...membership, user, initial_password: initialPassword || undefined }
   }
 
   async updateMember(tenantId: string, membershipId: string, body: { role?: string; team_id?: string; status?: string; nickname?: string }) {
@@ -205,7 +207,7 @@ export class TenantService {
   async resetMemberPassword(tenantId: string, membershipId: string, newPassword?: string) {
     const member = await this.prisma.membership.findFirst({ where: { id: membershipId, tenantId } })
     if (!member) throw new NotFoundException({ error: '成员不存在' })
-    const password = newPassword || '123456'
+    const password = newPassword?.trim() || generatePassword()
     if (password.length < 6) throw new BadRequestException({ error: '密码至少 6 位' })
     await this.prisma.user.update({
       where: { id: member.userId },

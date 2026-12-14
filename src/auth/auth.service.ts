@@ -155,7 +155,8 @@ export class AuthService {
       where: { id: userId },
       data: { passwordHash: hashPassword(newPassword), mustChangePassword: false }
     })
-    return { ok: true }
+    // 返回新会话：旧 token 里带有 mustChangePassword 标记，必须换发
+    return this.buildSession(userId)
   }
 
   async selfCheck() {

@@ -1,4 +1,13 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'crypto'
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'crypto'
+
+const PASSWORD_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+
+/** 生成随机初始密码（去除易混淆字符），用于新建账号/重置密码 */
+export function generatePassword(length = 10): string {
+  let out = ''
+  for (let i = 0; i < length; i++) out += PASSWORD_CHARS[randomInt(0, PASSWORD_CHARS.length)]
+  return out
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString('hex')

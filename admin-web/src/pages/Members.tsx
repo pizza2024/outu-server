@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Card, Table, Tag, Button, Modal, Form, Input, Select, Space, App } from 'antd'
+import { Card, Table, Tag, Button, Modal, Form, Input, Select, Space, App, Typography } from 'antd'
 import { PlusOutlined, EditOutlined, KeyOutlined } from '@ant-design/icons'
 import { api } from '../api'
 import { Member, Team } from '../types'
@@ -30,7 +30,7 @@ export default function Members() {
   const openForm = (m: Member | 'new') => {
     setEditing(m)
     if (m === 'new') {
-      form.setFieldsValue({ phone: '', password: '123456', nickname: '', role: 'member', team_id: undefined })
+      form.setFieldsValue({ phone: '', password: '', nickname: '', role: 'member', team_id: undefined })
     } else {
       form.setFieldsValue({ nickname: m.user.nickname, role: m.role, team_id: m.teamId || undefined })
     }
@@ -40,8 +40,22 @@ export default function Members() {
     const values = await form.validateFields()
     try {
       if (editing === 'new') {
-        await api('POST', '/api/tenant/members', values)
-        message.success(`账号已创建，初始密码：${values.password}`)
+        const res = await api<{ initial_password?: string }>('POST', '/api/tenant/members', values)
+        if (res?.initial_password) {
+          Modal.info({
+            title: '成员账号已创建',
+            content: (
+              <Typography.Paragraph copyable={{ text: `${values.phone} ${res.initial_password}` }}>
+                登录手机号：{values.phone}
+                <br />
+                初始密码：{res.initial_password}
+              </Typography.Paragraph>
+            ),
+            okText: '我已保存'
+          })
+        } else {
+          message.success('账号已创建（该手机号已有账号，未重置密码）')
+        }
       } else if (editing) {
         await api('PUT', `/api/tenant/members/${editing.id}`, values)
         message.success('成员信息已更新')
@@ -55,8 +69,18 @@ export default function Members() {
 
   const resetPassword = async (m: Member) => {
     try {
-      await api('POST', `/api/tenant/members/${m.id}/reset-password`, { password: '123456' })
-      message.success('密码已重置为 123456')
+      const res = await api<{ password: string }>('POST', `/api/tenant/members/${m.id}/reset-password`, {})
+      Modal.info({
+        title: '密码已重置',
+        content: (
+          <Typography.Paragraph copyable={{ text: res.password }}>
+            新密码：{res.password}
+            <br />
+            请转告成员，首次登录需修改密码。
+          </Typography.Paragraph>
+        ),
+        okText: '我已保存'
+      })
     } catch (e: any) {
       message.error(e.message)
     }
@@ -99,7 +123,7 @@ export default function Members() {
             render: (_, m) => (
               <Space size={0}>
                 <Button size='small' type='link' icon={<EditOutlined />} onClick={() => openForm(m)}>调整</Button>
-                <Button size='small' type='link' icon={<KeyOutlined />} onClick={() => Modal.confirm({ title: '重置为默认密码 123456？', onOk: () => resetPassword(m) })}>重置密码</Button>
+                <Button size='small' type='link' icon={<KeyOutlined />} onClick={() => Modal.confirm({ title: '重置密码？将生成新的随机初始密码，且成员首次登录需修改。', okText: '重置', onOk: () => resetPassword(m) })}>重置密码</Button>
                 {m.role !== 'owner' && (
                   <Button size='small' type='link' danger={m.status === 'active'} onClick={() => toggle(m)}>
                     {m.status === 'active' ? '停用' : '启用'}
@@ -118,8 +142,8 @@ export default function Members() {
               <Form.Item name='phone' label='登录手机号' rules={[{ required: true, pattern: /^1\d{10}$/, message: '请输入 11 位手机号' }]}>
                 <Input />
               </Form.Item>
-              <Form.Item name='password' label='初始密码' rules={[{ required: true, min: 6 }]}>
-                <Input.Password />
+              <Form.Item name='password' label='初始密码' extra='留空则自动生成随机密码，成员首次登录需修改' rules={[{ min: 6, message: '密码至少 6 位' }]}>
+                <Input.Password placeholder='留空自动生成' autoComplete='new-password' />
               </Form.Item>
             </>
           )}

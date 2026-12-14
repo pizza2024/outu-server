@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { randomInt } from 'crypto'
-import { hashPassword } from '../common/password'
+import { generatePassword, hashPassword } from '../common/password'
 import { PrismaService } from '../prisma/prisma.service'
 
 @Injectable()
@@ -44,12 +44,14 @@ export class PlatformService {
       const existing = await this.prisma.membership.findFirst({ where: { userId: owner.id, role: 'owner' } })
       if (existing) throw new BadRequestException({ error: '该手机号已是其他品牌的老板账号' })
     }
+    const initialPassword = owner ? '' : (body.password?.trim() || generatePassword())
+    if (initialPassword && initialPassword.length < 6) throw new BadRequestException({ error: '初始密码至少 6 位' })
     if (!owner) {
       owner = await this.prisma.user.create({
         data: {
           phone,
           nickname: body.owner_nickname?.trim() || `${name}老板`,
-          passwordHash: hashPassword(body.password || '123456'),
+          passwordHash: hashPassword(initialPassword),
           mustChangePassword: true
         }
       })
@@ -77,7 +79,7 @@ export class PlatformService {
           })
         }
       }
-      return tenant
+      return { ...tenant, initial_password: initialPassword || undefined }
     })
   }
 

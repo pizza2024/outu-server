@@ -53,10 +53,8 @@ export default function Login() {
         </Form>
         <div style={{ marginTop: 20, padding: 12, background: '#F8FAFC', borderRadius: 8, fontSize: 12, lineHeight: 1.9 }}>
           <Typography.Text type='secondary'>
-            <b>演示账号（密码均为 Demo@123456）：</b>
-            <br />平台超管：13800000000
-            <br />老板：13800000001（西域风光定制旅行）
-            <br />队长：13800000002　导游：13800000003
+            <b>演示账号：</b>平台 13800000000 / 老板 13800000001 / 队长 13800000002 / 导游 13800000003
+            <br />初始密码见部署文档；新分配账号首次登录会强制修改密码。
           </Typography.Text>
         </div>
       </Card>
