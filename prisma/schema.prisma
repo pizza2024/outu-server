@@ -1,0 +1,386 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id            String         @id @default(cuid())
+  name          String
+  slug          String         @unique
+  logo          String         @default("")
+  brandColor    String         @default("#0F766E") @map("brand_color")
+  slogan        String         @default("")
+  description   String         @default("")
+  contactWechat String         @default("") @map("contact_wechat")
+  contactPhone  String         @default("") @map("contact_phone")
+  status        String         @default("active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  teams         Team[]
+  memberships   Membership[]
+  products      Product[]
+  orders        Order[]
+  subscriptions Subscription[]
+  contentSpace  ContentSpace?
+
+  @@map("tenants")
+}
+
+model Plan {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  name          String
+  durationDays  Int            @map("duration_days")
+  maxTeams      Int            @map("max_teams")
+  maxMembers    Int            @map("max_members")
+  priceCents    Int            @map("price_cents")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id          String   @id @default(cuid())
+  tenantId    String   @map("tenant_id")
+  planId      String   @map("plan_id")
+  orderNo     String   @unique @map("order_no")
+  amountCents Int      @default(0) @map("amount_cents")
+  startsAt    DateTime @map("starts_at")
+  expiresAt   DateTime @map("expires_at")
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  plan        Plan     @relation(fields: [planId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("subscriptions")
+}
+
+model User {
+  id                 String              @id @default(cuid())
+  phone              String?             @unique
+  passwordHash       String?             @map("password_hash")
+  nickname           String              @default("")
+  avatar             String              @default("")
+  isPlatformAdmin    Boolean             @default(false) @map("is_platform_admin")
+  status             String              @default("active")
+  mustChangePassword Boolean             @default(false) @map("must_change_password")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+  wechatBindings     WechatBinding[]
+  memberships        Membership[]
+  orders             Order[]             @relation("TouristOrders")
+  guidedOrders       Order[]             @relation("GuideOrders")
+  events             OrderEvent[]
+  contentDocuments   ContentDocument[]   @relation("ContentDocumentEditors")
+  contentReleases    ContentRelease[]    @relation("ContentReleasePublishers")
+  contentAudits      ContentAuditLog[]   @relation("ContentAuditActors")
+  contentAssets      ContentAsset[]      @relation("ContentAssetCreators")
+  noteLikes          UserNoteLike[]
+  routeFavorites     UserRouteFavorite[]
+  accountFollows     UserAccountFollow[]
+  termsAgreement     UserTermsAgreement?
+  contentTrash       ContentTrash[]      @relation("ContentTrashActors")
+  contentLocks       ContentLock[]       @relation("ContentLockUsers")
+
+  @@map("users")
+}
+
+model WechatBinding {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  appid     String
+  openid    String
+  unionid   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([appid, openid])
+  @@index([userId])
+  @@map("wechat_bindings")
+}
+
+model Team {
+  id            String       @id @default(cuid())
+  tenantId      String       @map("tenant_id")
+  name          String
+  leaderId      String?      @map("leader_id")
+  serviceCities String[]     @default([]) @map("service_cities")
+  status        String       @default("active")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  tenant        Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships   Membership[]
+  products      Product[]
+  orders        Order[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("teams")
+}
+
+model Membership {
+  id        String   @id @default(cuid())
+  tenantId  String   @map("tenant_id")
+  teamId    String?  @map("team_id")
+  userId    String   @map("user_id")
+  role      String
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  team      Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([teamId])
+  @@map("team_members")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  tenantId      String   @map("tenant_id")
+  teamId        String?  @map("team_id")
+  title         String
+  cover         String   @default("")
+  days          Int      @default(1)
+  priceCents    Int      @default(0) @map("price_cents")
+  locationLabel String   @default("") @map("location_label")
+  serviceCities String[] @default([]) @map("service_cities")
+  highlights    String[] @default([])
+  includes      String[] @default([])
+  excludes      String[] @default([])
+  dayPlans      Json     @default("[]") @map("day_plans")
+  status        String   @default("draft")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  team          Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  orders        Order[]
+
+  @@index([tenantId, status])
+  @@map("products")
+}
+
+model Order {
+  id           String       @id @default(cuid())
+  orderNo      String       @unique @map("order_no")
+  tenantId     String       @map("tenant_id")
+  touristId    String       @map("tourist_id")
+  productId    String       @map("product_id")
+  teamId       String?      @map("team_id")
+  guideId      String?      @map("guide_id")
+  travelDate   DateTime     @map("travel_date")
+  peopleCount  Int          @default(1) @map("people_count")
+  contactName  String       @map("contact_name")
+  contactPhone String       @map("contact_phone")
+  amountCents  Int          @map("amount_cents")
+  status       String       @default("pending_payment")
+  remark       String       @default("")
+  payChannel   String       @default("mock") @map("pay_channel")
+  paidAt       DateTime?    @map("paid_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  tourist      User         @relation("TouristOrders", fields: [touristId], references: [id])
+  guide        User?        @relation("GuideOrders", fields: [guideId], references: [id])
+  product      Product      @relation(fields: [productId], references: [id])
+  team         Team?        @relation(fields: [teamId], references: [id])
+  events       OrderEvent[]
+
+  @@index([tenantId, status])
+  @@index([touristId, status])
+  @@index([guideId, status])
+  @@map("orders")
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String   @map("order_id")
+  actorId   String?  @map("actor_id")
+  action    String
+  note      String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+model ContentSpace {
+  id        String            @id @default(cuid())
+  tenantId  String?           @unique @map("tenant_id")
+  key       String            @unique
+  name      String
+  status    String            @default("active")
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+  tenant    Tenant?           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents ContentDocument[]
+  releases  ContentRelease[]
+  audits    ContentAuditLog[]
+  assets    ContentAsset[]
+  trash     ContentTrash[]
+  locks     ContentLock[]
+
+  @@map("content_spaces")
+}
+
+model ContentDocument {
+  id            String       @id @default(cuid())
+  spaceId       String       @map("space_id")
+  file          String
+  data          Json
+  version       Int          @default(1)
+  status        String       @default("draft")
+  updatedById   String?      @map("updated_by_id")
+  deletedAt     DateTime?    @map("deleted_at")
+  publishAt     DateTime?    @map("publish_at")
+  lockUserId    String?      @map("lock_user_id")
+  lockExpiresAt DateTime?    @map("lock_expires_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  space         ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  updatedBy     User?        @relation("ContentDocumentEditors", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([spaceId, file])
+  @@index([spaceId, status])
+  @@map("content_documents")
+}
+
+model ContentRelease {
+  id            String       @id @default(cuid())
+  spaceId       String       @map("space_id")
+  version       Int
+  status        String       @default("published")
+  snapshot      Json
+  note          String       @default("")
+  publishedById String?      @map("published_by_id")
+  publishedAt   DateTime?    @map("published_at")
+  scheduledAt   DateTime?    @map("scheduled_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  space         ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  publishedBy   User?        @relation("ContentReleasePublishers", fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@unique([spaceId, version])
+  @@index([spaceId, status, publishedAt])
+  @@map("content_releases")
+}
+
+model ContentAuditLog {
+  id         String       @id @default(cuid())
+  spaceId    String       @map("space_id")
+  actorId    String?      @map("actor_id")
+  action     String
+  entityType String       @map("entity_type")
+  entityId   String?      @map("entity_id")
+  summary    String       @default("")
+  beforeData Json?        @map("before_data")
+  afterData  Json?        @map("after_data")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  space      ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  actor      User?        @relation("ContentAuditActors", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([spaceId, createdAt])
+  @@index([entityType, entityId])
+  @@map("content_audit_logs")
+}
+
+model ContentAsset {
+  id          String       @id @default(cuid())
+  spaceId     String       @map("space_id")
+  key         String
+  storage     String       @default("cloud")
+  mimeType    String       @default("") @map("mime_type")
+  sizeBytes   Int          @default(0) @map("size_bytes")
+  sha256      String       @default("")
+  status      String       @default("active")
+  createdById String?      @map("created_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  space       ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy   User?        @relation("ContentAssetCreators", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([spaceId, key])
+  @@index([spaceId, status])
+  @@map("content_assets")
+}
+
+model ContentTrash {
+  id          String       @id @default(cuid())
+  spaceId     String       @map("space_id")
+  file        String
+  itemId      String
+  data        Json
+  deletedById String?      @map("deleted_by_id")
+  deletedAt   DateTime     @default(now()) @map("deleted_at")
+  restoredAt  DateTime?    @map("restored_at")
+  space       ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  deletedBy   User?        @relation("ContentTrashActors", fields: [deletedById], references: [id], onDelete: SetNull)
+
+  @@index([spaceId, file, restoredAt])
+  @@map("content_trash")
+}
+
+model ContentLock {
+  id        String       @id @default(cuid())
+  spaceId   String       @map("space_id")
+  file      String
+  itemId    String       @map("item_id")
+  userId    String       @map("user_id")
+  expiresAt DateTime     @map("expires_at")
+  createdAt DateTime     @default(now()) @map("created_at")
+  space     ContentSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user      User         @relation("ContentLockUsers", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, file, itemId])
+  @@index([expiresAt])
+  @@map("content_locks")
+}
+
+model UserNoteLike {
+  userId    String   @map("user_id")
+  noteId    String   @map("note_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([noteId])
+  @@map("user_note_likes")
+}
+
+model UserRouteFavorite {
+  userId    String   @map("user_id")
+  routeId   String   @map("route_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, routeId])
+  @@index([routeId])
+  @@map("user_route_favorites")
+}
+
+model UserAccountFollow {
+  userId      String   @map("user_id")
+  accountName String   @map("account_name")
+  createdAt   DateTime @default(now()) @map("created_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, accountName])
+  @@index([accountName])
+  @@map("user_account_follows")
+}
+
+model UserTermsAgreement {
+  userId   String   @id @map("user_id")
+  agreedAt DateTime @map("agreed_at")
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_terms_agreements")
+}

@@ -1,0 +1,6 @@
+import ContentImage from './ContentImage'
+
+export default function MobilePreview({ home, title = '小程序首页预览' }: { home?: any; title?: string }) {
+  const banner = home?.banners?.[0]
+  return <div style={{ width: 300, border: '10px solid #111827', borderRadius: 28, overflow: 'hidden', background: '#F8FAFC', boxShadow: '0 12px 30px rgba(15,23,42,.18)' }}><div style={{ height: 34, background: '#111827', color: '#fff', textAlign: 'center', fontSize: 12, paddingTop: 8 }}>鸥途 · {title}</div><div style={{ padding: 12 }}><div style={{ borderRadius: 14, overflow: 'hidden', background: '#E2E8F0' }}>{banner?.cover ? <ContentImage imageKey={banner.cover} size={276} /> : <div style={{ height: 130 }} />}</div><h3 style={{ margin: '12px 0 2px' }}>{banner?.title || '首页 Banner 标题'}</h3><p style={{ color: '#64748B', marginTop: 0 }}>{banner?.subtitle || '首页副标题'}</p><div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>{(home?.kingkong || []).slice(0, 8).map((item: any) => <div key={item.id} style={{ padding: '8px 2px', background: item.bg || '#EEF2FF', borderRadius: 10, textAlign: 'center', fontSize: 12 }}>{item.icon}<br />{item.title}</div>)}</div><div style={{ marginTop: 14, padding: 12, borderRadius: 12, background: '#fff' }}><b>精选内容</b><div style={{ height: 70, marginTop: 8, background: '#F1F5F9', borderRadius: 8 }} /></div></div></div>
+}

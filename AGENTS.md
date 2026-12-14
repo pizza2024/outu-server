@@ -1,231 +1,123 @@
 # AGENTS.md
 
-> 本文件面向 AI 编程助手，用于快速了解 `outu-server` 项目的结构、约定与运行方式。
+> 本文件面向 AI 编程助手，快速了解 `outu-server` 项目（2026-12 重构版：内容浏览型，**无 AI 生成**）。
 
 ## 项目概述
 
-`outu-server` 是「鸥途」应用的后端服务，基于 **NestJS**（Node.js / TypeScript）构建。
+「鸥途」后端服务，基于 **NestJS**（Node.js / TypeScript）。核心能力：
 
-当前核心能力：
-
-- 提供 `POST /api/plan/generate` 接口，根据用户提交的旅行需求调用大语言模型生成完整旅行方案。
-- 旅行方案包含：全局信息（标题、城际/市内交通、住宿、预算、实用信息）以及按天拆分的行程节点。
-- 通过并发调用 LLM 生成多天行程，缩短响应时间。
-- 生成前通过飞猪 FlyAI（`@fly-ai/flyai-cli`）并行抓取真实机票/酒店/POI 候选并注入提示词，方案中的航班号、住宿、景点与跳转链接为真实可预订项；搜索失败时自动降级为纯 LLM 生成。
-- 提供 `POST /api/search/flights|hotels|poi|keyword` 独立搜索接口供前端直接使用。
+- **内容只读 API**：目的地宫格、顾问推荐行程（含逐日行程详情）、精选笔记、轻奢小团产品、本地搜索、运营配置。
+- **微信登录**：`code` 换 `openid`（jscode2session），头像昵称资料保存。
+- **用户互动**：笔记点赞、行程收藏、账号关注、协议同意记录。
+- **地接业务（Demo 已落地，支付暂为模拟）**：多租户（老板品牌）、地接团队/成员账号、RBAC 权限、地接产品、游客下单/模拟支付、派单→队长接单→指派导游→履约完成全链路。
 
 ## 技术栈
 
-- **运行时**：Node.js 20
-- **框架**：NestJS 10.x（平台 Express）
-- **语言**：TypeScript 5.4.x
-- **开发工具**：`ts-node` 本地运行
-- **AI 编排**：LangChain（`langchain` + `@langchain/openai`，`createAgent` 封装提示词与模型）
-- **部署方式**：Docker 容器化（`node:20-alpine` 多阶段构建）
-- **对外协议**：HTTP RESTful JSON
+- 运行时 Node.js 20；NestJS 10.x（Express 平台）；TypeScript 5.4.x
+- 内容存储：PostgreSQL 16 + Prisma 6（内容空间、草稿、发布版本、审计；迁移输入保留在 `data/content/*.json`；首次启动内容为空时由 `src/content/content-bootstrap.ts` 自动从镜像内 JSON 初始化，幂等）
+- 业务数据库：PostgreSQL 16 + Prisma 6（`prisma/schema.prisma`；本地 `docker compose up -d`）
+- 游客资料与互动：PostgreSQL（微信绑定、点赞、收藏、关注、协议同意；`data/users.json` 仅作迁移输入）
+- 部署：Docker（`node:20-alpine` 多阶段构建）+ 微信云托管
 
 ## 项目结构
 
 ```text
 outu-server/
 ├── src/
-│   ├── main.ts              # 应用入口，创建 Nest 应用并监听端口
-│   ├── app.module.ts        # 根模块，导入 Plan/Auth/Flyai 模块
-│   ├── plan/                # 旅行方案生成模块
-│   │   ├── plan.module.ts   # Plan 模块定义（imports FlyaiModule）
-│   │   ├── plan.controller.ts # /api/plan 路由及鉴权
-│   │   ├── plan.service.ts  # 方案编排：抓飞猪候选 + 并发调用 Agent 组装 TravelPlan
-│   │   └── travel-plan.agent.ts # LangChain Agent：封装模型配置与全部提示词
-│   ├── flyai/               # 飞猪 FlyAI 搜索模块
-│   │   ├── flyai.module.ts
-│   │   ├── flyai.controller.ts   # /api/search/* 独立搜索接口
-│   │   └── flyai-search.service.ts # 子进程调用 flyai CLI，解析并归一化 JSON
-│   ├── auth/                # 微信登录与用户资料
-│   └── poster/              # 海报/二维码等
-├── dist/                    # TypeScript 编译输出（运行产物）
-├── .env.example             # 环境变量示例
-├── .env                     # 本地环境变量（不提交）
-├── tsconfig.json            # TypeScript 配置
-├── package.json             # 依赖与 npm 脚本
-├── Dockerfile               # 多阶段构建镜像
-├── .gitignore               # Git 忽略规则
-└── .dockerignore            # Docker 构建上下文忽略规则
+│   ├── main.ts                 # 入口
+│   ├── app.module.ts           # 根模块（Auth + Content）
+│   ├── user-store.ts           # users.json 读写（微信资料 + 互动状态）
+│   ├── auth/                   # 微信登录模块（login/check/profile）
+│   ├── content/                # 内容模块
+│   │   ├── content.module.ts
+│   │   ├── content.controller.ts  # /api/home/feed、/api/regions、/api/routes*、
+│   │   │                          # /api/notes*、/api/group-products、/api/search、
+│   │   │                          # /api/site-config、/api/interaction、互动 POST
+│   │   ├── content.service.ts     # 内容查询 + 互动读写 + replaceFile（管理台写入）
+│   │   ├── content.validate.ts    # 内容包启动校验（坏数据抛错指明文件/字段）
+│   │   └── content-store.ts       # 存储抽象：云开发云存储（生产）/ 本地 JSON（开发降级）
+│   ├── admin/                  # 管理台模块
+│   │   ├── admin.module.ts
+│   │   ├── admin.controller.ts    # /admin/api/*（登录/内容 CRUD/图片/导出）+ /admin 页面
+│   │   └── admin-auth.service.ts  # scrypt 密码校验 + token + 登录限流
+│   └── poster/                 # 小程序码（PosterController，可选保留）
+├── admin/index.html            # 内容管理台单页（/admin，免构建 vanilla JS，随后端分发）
+├── admin-web/                  # 地接业务管理端源码（React 18 + Vite 5 + Ant Design 5，base=/console/）
+├── console/                    # admin-web 构建产物（gitignore，由 NestJS /console 托管，含 SPA 回退）
+├── prisma/schema.prisma        # 业务库模型：Tenant/Plan/Subscription/User/WechatBinding/Team/Membership/Product/Order/OrderEvent
+├── src/
+│   ├── common/                 # JWT 守卫、租户守卫、角色守卫、scrypt 密码工具
+│   ├── tenant/                 # /api/brands、/api/tenant/{brand,teams,members}
+│   ├── product/                # /api/products、/api/tenant/products
+│   ├── order/                  # /api/orders（含 :id/mock-pay 模拟支付）、/api/workbench/*
+│   └── platform/               # /api/platform/*（平台超管：租户开通、套餐续费、全平台订单）
+├── scripts/migrate-content-to-cloud.ts  # M0 迁移脚本：本地内容包 → 云开发云存储
+├── data/
+│   ├── content/                # 本地降级内容包（云存储不可用时使用；云存储为生产真源）
+│   └── users.json              # 用户（gitignore，运行时生成）
+├── dist/                       # 编译输出
+├── .env.example
+├── package.json / tsconfig.json / Dockerfile
 ```
-
-### 模块说明
-
-- `AppModule`：根模块，负责聚合子模块。
-- `PlanModule`：方案生成模块，包含控制器、服务与 Agent。
-  - `PlanController`：定义 `/api/plan/generate` 与 `/api/plan/result` 接口，负责鉴权和参数校验。
-  - `PlanService`：方案编排层——生成前调用 `FlyaiSearchService` 并行抓取真实候选（机票/酒店/POI），再按天并发调用 Agent（1 个全局信息 + N 个单日行程），组装最终 `TravelPlan`。
-  - `TravelPlanAgent`：基于 `langchain` 的 `createAgent` 封装模型（ChatOpenAI 指向 Moonshot / Kimi 兼容端点）、系统提示词 `CORE_PRINCIPLES` 与 JSON Schema 提示词；`askJson()` 负责调用并解析 JSON。`buildGlobalPrompt/buildDayPrompt` 可接收 `RealCandidates`，把飞猪真实候选格式化为提示词供模型择取。
-- `FlyaiModule`：飞猪 FlyAI 搜索模块（独立能力，同时供 PlanModule 使用）。
-  - `FlyaiController`：定义 `/api/search/flights|hotels|poi|keyword` 独立搜索接口。
-  - `FlyaiSearchService`：以子进程（`execFile` 调 `process.execPath` 运行 `@fly-ai/flyai-cli` 的 `dist/flyai-bundle.cjs`）执行搜索，解析 stdout 单行 JSON 并归一化（`FlightOption/HotelOption/PoiOption`）。`isConfigured` 需要 `process.env.FLY_API_KEY` 且 CLI 已安装。
 
 ## 环境变量
 
-本地开发需复制 `.env.example` 为 `.env` 并填写真实值：
+| 变量名 | 说明 | 默认值 |
+| --- | --- | --- |
+| `PORT` | 监听端口（本地 dev） | 本地 `3100`，Docker `80` |
+| `API_TOKEN` | 可选接口令牌，配置后需 `x-outu-token` | - |
+| `WX_APPID` / `WX_SECRET` | 微信小程序登录（必填）；云开发 API 复用其换 access_token | - |
+| `CLOUD_ENV` | 云开发环境 ID（配置后内容为云存储真源，否则本地降级） | - |
+| `DEPLOY_MODE` | `saas`（多租户）或 `standalone`（单老板独立部署） | `saas` |
+| `DATABASE_URL` | PostgreSQL 连接串 | 本地 Docker `outu/outu_dev_2026` |
+| `JWT_SECRET` / `JWT_REFRESH_SECRET` | 用户登录令牌密钥（生产必改） | 开发默认值 |
 
-| 变量名       | 说明                                    | 默认值                        |
-| ------------ | --------------------------------------- | ----------------------------- |
-| `LLM_API_KEY` | 大模型 API Key，必填                     | -                             |
-| `LLM_BASE_URL` | Chat Completions 接口地址               | `https://api.moonshot.cn/v1`  |
-| `LLM_MODEL`   | 模型 ID                                  | `kimi-k2.6`                   |
-| `PORT`        | 服务监听端口（本地 dev）                 | `3100`                        |
-| `API_TOKEN`   | 可选的接口访问令牌，配置后需校验         | -                             |
-| `FLY_API_KEY` | 飞猪 FlyAI API Key（可选；未配置则方案退化为纯 LLM 生成） | - |
-
-生产环境（Docker）默认 `PORT=80`。
-
-## 构建与运行
-
-### 本地开发
+## 地接业务本地启动
 
 ```bash
-# 安装依赖
-npm install
+docker compose up -d          # 启动 outu-postgres（localhost:5432）
+npm install                   # postinstall 自动 prisma generate
+npm run db:migrate            # 执行数据库迁移
+npm run db:seed               # 写入演示账号：平台 13800000000 / 老板 13800000001 / 队长 13800000002 / 导游 13800000003（密码均 Demo@123456）
+npm run dev                   # http://127.0.0.1:3100/console 为业务管理端，/admin 为内容管理台
 
-# 复制并填写环境变量
-cp .env.example .env
-
-# 本地热运行（使用 ts-node + dotenv）
-npm run dev
+# 修改业务管理端前端（outu-server/admin-web/）：
+cd admin-web && npm install
+npm run dev                   # Vite 热更新（5173 端口，/api 自动代理到 3100）
+npm run build                 # 构建到 ../console，由 NestJS 直接分发
 ```
 
-本地默认监听 `http://127.0.0.1:3100`。
+## 接口一览
 
-### 编译
+内容只读（GET）：`/api/home/feed?page=`、`/api/regions`、`/api/routes?region=&destination=`、`/api/routes/:id`、`/api/notes?tab=follow|featured&openid=`、`/api/notes/:id`、`/api/group-products?cat=`、`/api/search?q=`、`/api/site-config`、`/api/interaction?openid=`
 
-```bash
-npm run build
-```
+互动写入（POST，body 带 `openid`）：`/api/notes/:id/like`、`/api/routes/:id/favorite`、`/api/accounts/:name/follow`、`/api/terms/agree`
 
-输出到 `dist/`。
+其他（POST）：`/api/auth/login`（`{ code }`）、`/api/auth/profile`、`/api/auth/check`、`/api/poster/qrcode`
 
-### 生产启动
+统一约定：内容接口返回 `{ items: [...] }` 或实体本身；错误返回 `{ error: '...' }` 或 `{ ok: false, error }`；鉴权失败 401。
 
-```bash
-npm start
-# 等价于 node dist/main.js
-```
+## 内容包规范
 
-### Docker
+- JSON schema 与前端 `outu/src/types/index.ts` 对应；`content.validate.ts` 是校验真源。
+- 图片字段只存**键名**（如 `"dest-singapore"`），真实图片在前端 `outu/src/assets/content/` 打包映射。
+- 新增内容步骤：改 `data/content/*.json` → `npm run build` → 重启/重部署。**启动日志会打印导入统计；坏数据直接抛错阻止启动。**
+- 首次连接空库时，应用启动会自动执行 Prisma migrations 后从镜像内 `data/content` 初始化内容（`content-bootstrap.ts`），无需手动跑 `npm run db:migrate-content`；该脚本仍保留用于本地重灌。
+- 轻奢小团（`group-products`）可选字段 `product_id` / `tenant_slug`：有关联时小程序卡片跳业务产品详情并走下单/派单链路；无关联时仅展示并弹在线咨询。`/api/platform/products` 供内容运营选择全平台产品。
 
-```bash
-docker build -t outu-server .
-docker run -p 80:80 -e LLM_API_KEY=xxx outu-server
-```
+## 代码风格
 
-Dockerfile 使用多阶段构建：
-
-1. `builder` 阶段安装全部依赖并编译 TypeScript。
-2. 运行阶段仅复制 `package.json` 与生产依赖，再复制 `dist/` 产物。
-
-## 接口约定
-
-### POST /api/plan/generate
-
-生成旅行方案。
-
-**请求头**
-
-- `x-outu-token`：当配置了 `API_TOKEN` 时必填，用于接口鉴权。
-
-**请求体**
-
-```json
-{
-  "request": {
-    "request_id": "uuid",
-    "origin": "出发地城市（可选）",
-    "destinations": ["目标城市/景点"],
-    "travel_dates": {
-      "departure_date": "2026-08-20",
-      "total_days": 3
-    },
-    "travelers": { ... },
-    "budget": { ... },
-    "preferences": { ... },
-    "special_requests": "..."
-  }
-}
-```
-
-**响应**
-
-成功：
-
-```json
-{
-  "plan": {
-    "plan_id": "...",
-    "request_id": "...",
-    "generated_at": "2026-08-13T...",
-    "summary": { ... },
-    "daily_plans": [ ... ],
-    "transportation": { ... },
-    "accommodation": [ ... ],
-    "budget_breakdown": { ... },
-    "practical_info": { ... }
-  }
-}
-```
-
-失败：
-
-```json
-{
-  "plan": null,
-  "error": "错误信息"
-}
-```
-
-### POST /api/search/flights|hotels|poi|keyword
-
-独立飞猪搜索接口（与 `plan` 相同 `x-outu-token` 鉴权），供前端直接搜索展示并跳飞猪预订：
-
-- `POST /api/search/flights`：body `{ origin, destination, dep_date, back_date?, sort_type?, max_price? }`
-- `POST /api/search/hotels`：body `{ dest_name, check_in_date, check_out_date, poi_name?, sort?, max_price? }`
-- `POST /api/search/poi`：body `{ city_name, keyword?, category?, poi_level? }`
-- `POST /api/search/keyword`：body `{ query }`
-
-响应统一为 `{ data: [...], error: null }`；未配置 `FLY_API_KEY` 返回 503，失败返回 `{ data: null, error }`。
-
-## 代码风格约定
-
-- 使用 TypeScript，单引号字符串，末尾不加分号（项目当前风格）。
-- 装饰器/类风格：遵循 NestJS 标准（`@Module`、`@Controller`、`@Injectable`）。
-- 私有方法命名：`private methodName()`。
-- 环境变量优先读取 `process.env.*`，无默认值时给出明确错误提示。
-- 核心提示词常量集中在 `travel-plan.agent.ts`，使用大写下划线命名，如 `CORE_PRINCIPLES`、`SCHEDULE_SCHEMA`、`GLOBAL_SCHEMA`。
-- LLM 响应通过正则提取第一个 `{ ... }` 块并 `JSON.parse`（在 `TravelPlanAgent.extractJson` 中）。
-- 搜索候选相关：`travel-plan.agent.ts` 中 `RealCandidates` 是候选结构（`flights/hotels/poisByCity`），`buildContextText` 负责格式化为提示词；归一化类型 `FlightOption/HotelOption/PoiOption` 定义在 `flyai-search.service.ts`。
+- TypeScript，单引号，行尾不加分号；NestJS 装饰器/类标准风格。
+- 私有方法 `private methodName()`；环境变量读 `process.env.*`。
+- 对微信 API（`api.weixin.qq.com`）的请求必须走 `rejectUnauthorized: false` 的 https.Agent（云托管网关注入自签名证书）。
 
 ## 测试
 
-当前项目尚未配置测试框架与测试脚本。
+无测试框架。验收门槛：`npm run build` 通过 + 启动日志 `[内容包] 导入完成：…`。
 
-如后续引入，建议按 NestJS 惯例使用 `jest`：
+## 安全与部署
 
-```bash
-npm install --save-dev @nestjs/testing jest @types/jest
-```
-
-并新增 `test/` 目录，为 `PlanController` 与 `PlanService` 编写单元测试。
-
-## 安全与部署注意事项
-
-- `.env` 与 `dist/`、`*.log` 已加入 `.gitignore` 与 `.dockerignore`，切勿提交密钥。
-- `API_TOKEN` 为可选鉴权；未配置时接口可直接访问，仅适合内部/本地调试。
-- `LLM_API_KEY` 必须配置，否则接口会返回 `LLM_API_KEY 未配置` 错误。
-- `FLY_API_KEY` 未配置时，`/api/plan/generate` 退化为纯 LLM 生成（`fetchCandidates` 直接返回空候选），`/api/search/*` 返回 503。`flyai` CLI 无 Key 也可体验运行，但结果受限；正式使用需在飞猪开放平台控制台配置 `FLY_API_KEY`。
-- 飞猪搜索要求未来日期与中文全称城市（见官方 FAQ）；部分价格敏感商品无价格字段，前端需跳 `jumpUrl`/`detailUrl` 到飞猪查看实时价。
-- LLM 请求超时约 280 秒（`TravelPlanAgent` 中 `ChatOpenAI` 的 `timeout: 280_000`），调用方需设置较长的读取超时。
-- `app.enableCors()` 已开启，便于本地 H5 页面调试；小程序端不受 CORS 限制。
-- Docker 镜像默认监听 `80` 端口，适合多数云托管平台的默认端口期望。
-
-## 扩展提示
-
-- 新增业务模块时，参考 `plan/` 目录结构：新建 `xxx.module.ts`、`xxx.controller.ts`、`xxx.service.ts`，并在 `app.module.ts` 的 `imports` 中注册。
-- 若接入数据库、缓存或消息队列，请先确认项目是否已依赖相关包，再修改 `package.json` 与模块 Provider。
+- `.env`、`data/users.json`、`dist/` 已 gitignore，切勿提交密钥。
+- `API_TOKEN` 未配置时接口可直接访问，仅适合内部/本地调试。
+- 互动接口用 body 里的 openid 标识用户（MVP 级别），接数据库时需升级为 token 鉴权。
+- Docker 镜像默认监听 80 端口；容器启动命令为 `npx prisma migrate deploy && node dist/main.js`（内容初始化在应用内完成，不再阻塞健康检查）。

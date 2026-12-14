@@ -84,7 +84,7 @@ export class PosterController {
         `https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${accessToken}`,
         {
           scene: (body?.scene || 'share').slice(0, 32),
-          page: 'pages/launch/launch',
+          page: 'pages/home/home',
           width: 280,
           check_path: false,
           env_version: body?.env_version || 'release'

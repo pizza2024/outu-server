@@ -6,3 +6,7 @@ dist/
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+data/users.json
+/console/
+/admin-web/node_modules/
+.swc/
